@@ -1,5 +1,5 @@
 import React from "react";
-import { BowlBuilderClient } from "@/components/builders/BowlBuilderClient";
+import { TableHubClient } from "@/components/customer/TableHubClient";
 
 export const dynamic = "force-dynamic";
 
@@ -13,9 +13,10 @@ export default async function BowlLabPage({
   const { tableCode } = await params;
   const { t } = await searchParams;
   return (
-    <BowlBuilderClient
+    <TableHubClient
       tableCode={decodeURIComponent(tableCode)}
       tableToken={t || ""}
+      initialMode="piring"
     />
   );
 }

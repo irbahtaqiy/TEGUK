@@ -1,5 +1,5 @@
 import React from "react";
-import { TableMenuClient } from "@/components/customer/TableMenuClient";
+import { TableHubClient } from "@/components/customer/TableHubClient";
 
 export const dynamic = "force-dynamic";
 
@@ -8,15 +8,18 @@ export default async function TableMenuPage({
   searchParams,
 }: {
   params: Promise<{ tableCode: string }>;
-  searchParams: Promise<{ t?: string }>;
+  searchParams: Promise<{ t?: string; tab?: string }>;
 }) {
   const { tableCode } = await params;
-  const { t } = await searchParams;
+  const { t, tab } = await searchParams;
+  const initialMode =
+    tab === "piring" ? "piring" : tab === "menu" ? "menu" : "kopi";
 
   return (
-    <TableMenuClient
+    <TableHubClient
       tableCode={decodeURIComponent(tableCode)}
       tableToken={t || ""}
+      initialMode={initialMode}
     />
   );
 }

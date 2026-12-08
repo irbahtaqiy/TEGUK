@@ -1,5 +1,5 @@
 import React from "react";
-import { CoffeeBuilderClient } from "@/components/builders/CoffeeBuilderClient";
+import { TableHubClient } from "@/components/customer/TableHubClient";
 
 export const dynamic = "force-dynamic";
 
@@ -13,9 +13,10 @@ export default async function CoffeeLabPage({
   const { tableCode } = await params;
   const { t } = await searchParams;
   return (
-    <CoffeeBuilderClient
+    <TableHubClient
       tableCode={decodeURIComponent(tableCode)}
       tableToken={t || ""}
+      initialMode="kopi"
     />
   );
 }

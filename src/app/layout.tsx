@@ -25,15 +25,15 @@ const dmMono = DM_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "TEGUK | Rumah Kaca Kopi & Warung Nusantara",
+  title: "TEGUK | Hub Pesan & Racik Kopi Warung",
   description:
-    "Pesan langsung dari meja di rumah kaca TEGUK. Racik kopi di Barista Pour Studio dan susun piring lauk Nusantara di Etalase Warung.",
+    "Racik kopi sendiri, susun piring lauk Nusantara, dan pesan menu TEGUK langsung dari meja dalam satu tampilan ringkas.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#EFEBE3",
+  themeColor: "#FAF7F2",
 };
 
 export default function RootLayout({
@@ -47,7 +47,7 @@ export default function RootLayout({
       data-type="place"
       className={`${bricolage.variable} ${figtree.variable} ${dmMono.variable}`}
     >
-      <body className="min-h-dvh bg-[#EFEBE3] text-[#181A17] antialiased selection:bg-[#1B4D3E] selection:text-[#EFEBE3]">
+      <body className="min-h-dvh bg-[#FAF7F2] text-[#232A26] antialiased selection:bg-[#356854] selection:text-white">
         <MotionRoot>{children}</MotionRoot>
       </body>
     </html>

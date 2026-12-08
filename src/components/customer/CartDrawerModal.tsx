@@ -108,7 +108,7 @@ export function CartDrawerModal({
             type="submit"
             form="kala-checkout-form"
             disabled={submitting}
-            className="press-tactile flex min-h-12 w-full items-center justify-between rounded-[6px] bg-[#1B4D3E] px-4 py-3 text-sm font-semibold text-white hover:bg-[#13392D] disabled:opacity-60"
+            className="press-tactile flex min-h-12 w-full items-center justify-between rounded-full bg-[#356854] px-5 py-3 text-sm font-semibold text-white hover:bg-[#295242] disabled:opacity-60"
           >
             <span>
               {submitting
@@ -123,37 +123,43 @@ export function CartDrawerModal({
       }
     >
       {items.length === 0 ? (
-        <div className="border border-dashed border-[#CFC8BA] bg-[#FAF8F4] px-5 py-10 text-center">
-          <p className="font-display text-lg font-medium text-[#181A17]">
+        <div className="rounded-[18px] border border-dashed border-[#E3DED5] bg-white px-5 py-10 text-center">
+          <p className="font-display text-lg font-medium text-[#232A26]">
             Keranjang masih kosong
           </p>
-          <p className="mt-1.5 text-sm text-[#4B4F48]">
-            Pilih menu favorit atau racik kopi dan piring warung Anda terlebih dahulu.
+          <p className="mt-1.5 text-sm text-[#525E57]">
+            Racik kopi atau piring warung Anda, atau pilih langsung dari katalog menu.
           </p>
         </div>
       ) : (
-        <form id="kala-checkout-form" onSubmit={handleCheckout} className="space-y-5">
-          <ul className="space-y-3">
+        <form id="kala-checkout-form" onSubmit={handleCheckout} className="space-y-4">
+          <ul className="space-y-2.5">
             {items.map((item) => (
               <li
                 key={item.clientId}
-                className="border border-[#CFC8BA] bg-[#FAF8F4] p-3.5"
+                className="rounded-[16px] border border-[#E3DED5] bg-white p-3.5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <span className="font-mono-spec inline-block bg-[#E3DDD2] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-[#4B4F48]">
+                    <span
+                      className={`font-mono-spec inline-block rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider ${
+                        item.station === "BARISTA"
+                          ? "bg-[#EAF2EC] text-[#356854]"
+                          : "bg-[#F7ECE6] text-[#9A4E31]"
+                      }`}
+                    >
                       {item.station === "BARISTA" ? "Barista" : "Dapur Warung"}
                     </span>
-                    <h3 className="mt-1 text-sm font-semibold text-[#181A17]">
+                    <h3 className="mt-1 text-sm font-semibold text-[#232A26]">
                       {item.title}
                     </h3>
                     {item.summaryLines.length > 0 ? (
-                      <p className="mt-0.5 text-xs leading-relaxed text-[#4B4F48]">
+                      <p className="mt-0.5 text-xs leading-relaxed text-[#525E57]">
                         {item.summaryLines.join(" · ")}
                       </p>
                     ) : null}
                   </div>
-                  <p className="font-mono-spec shrink-0 text-sm font-medium text-[#8B4519]">
+                  <p className="font-mono-spec shrink-0 text-sm font-medium text-[#9A4E31]">
                     {formatRupiah(item.unitPrice * item.quantity)}
                   </p>
                 </div>
@@ -162,7 +168,7 @@ export function CartDrawerModal({
                   <button
                     type="button"
                     onClick={() => removeItem(item.clientId)}
-                    className="press-tactile min-h-9 rounded-[6px] px-2 text-xs font-medium text-[#A61E14] hover:bg-[#FAE6E4]"
+                    className="press-tactile min-h-10 rounded-full px-3 text-xs font-medium text-[#A6281F] hover:bg-[#FCEBE9]"
                   >
                     Hapus
                   </button>
@@ -171,7 +177,7 @@ export function CartDrawerModal({
                       type="button"
                       onClick={() => updateQty(item.clientId, -1)}
                       aria-label={`Kurangi jumlah ${item.title}`}
-                      className="press-tactile flex h-10 w-10 items-center justify-center rounded-[6px] border border-[#CFC8BA] bg-[#EFEBE3] text-base font-semibold text-[#181A17] hover:bg-[#E3DDD2]"
+                      className="press-tactile flex h-10 w-10 items-center justify-center rounded-full border border-[#E3DED5] bg-[#FAF7F2] text-base font-semibold text-[#232A26] hover:bg-[#F3EDE2]"
                     >
                       -
                     </button>
@@ -182,7 +188,7 @@ export function CartDrawerModal({
                       type="button"
                       onClick={() => updateQty(item.clientId, 1)}
                       aria-label={`Tambah jumlah ${item.title}`}
-                      className="press-tactile flex h-10 w-10 items-center justify-center rounded-[6px] border border-[#CFC8BA] bg-[#EFEBE3] text-base font-semibold text-[#181A17] hover:bg-[#E3DDD2]"
+                      className="press-tactile flex h-10 w-10 items-center justify-center rounded-full border border-[#E3DED5] bg-[#FAF7F2] text-base font-semibold text-[#232A26] hover:bg-[#F3EDE2]"
                     >
                       +
                     </button>
@@ -192,15 +198,15 @@ export function CartDrawerModal({
             ))}
           </ul>
 
-          <div className="space-y-3 border border-[#CFC8BA] bg-[#FAF8F4] p-4">
+          <div className="space-y-3 rounded-[16px] border border-[#E3DED5] bg-white p-4">
             <div>
               <label
                 htmlFor="checkout-customer-name"
-                className="block text-xs font-semibold text-[#181A17]"
+                className="block text-xs font-semibold text-[#232A26]"
               >
                 Nama Pemesan (wajib)
               </label>
-              <span className="mt-0.5 block text-xs text-[#4B4F48]">
+              <span className="mt-0.5 block text-xs text-[#525E57]">
                 Dipakai staf saat mengantar pesanan ke {tableName}.
               </span>
               <input
@@ -212,14 +218,14 @@ export function CartDrawerModal({
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder="Nama panggilan Anda"
-                className="kala-field mt-1.5 min-h-11 w-full rounded-[6px] border border-[#CFC8BA] bg-[#EFEBE3] px-3.5 text-sm text-[#181A17]"
+                className="kala-field mt-1.5 min-h-11 w-full rounded-[12px] border border-[#E3DED5] bg-[#FAF7F2] px-3.5 text-sm text-[#232A26]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="checkout-notes"
-                className="block text-xs font-semibold text-[#181A17]"
+                className="block text-xs font-semibold text-[#232A26]"
               >
                 Catatan untuk Barista atau Dapur (opsional)
               </label>
@@ -230,20 +236,20 @@ export function CartDrawerModal({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Contoh: Kopi antar bareng makanan, atau sambal dipisah"
-                className="mt-1.5 w-full rounded-[6px] border border-[#CFC8BA] bg-[#EFEBE3] px-3.5 py-2.5 text-sm text-[#181A17]"
+                className="mt-1.5 w-full rounded-[12px] border border-[#E3DED5] bg-[#FAF7F2] px-3.5 py-2.5 text-sm text-[#232A26]"
               />
             </div>
 
             <fieldset className="space-y-2">
-              <legend className="text-xs font-semibold text-[#181A17]">
+              <legend className="text-xs font-semibold text-[#232A26]">
                 Metode Pembayaran
               </legend>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <label
-                  className={`flex min-h-14 items-start gap-2.5 border p-3 transition-colors ${
+                  className={`flex min-h-14 cursor-pointer items-start gap-2.5 rounded-[14px] border p-3 transition-colors ${
                     paymentMethod === "QRIS"
-                      ? "border-[#1B4D3E] bg-[#DDE9E2]"
-                      : "border-[#CFC8BA] bg-[#EFEBE3]"
+                      ? "border-[#356854] bg-[#EAF2EC]"
+                      : "border-[#E3DED5] bg-[#FAF7F2]"
                   }`}
                 >
                   <input
@@ -252,23 +258,23 @@ export function CartDrawerModal({
                     value="QRIS"
                     checked={paymentMethod === "QRIS"}
                     onChange={() => setPaymentMethod("QRIS")}
-                    className="mt-0.5 h-4 w-4 accent-[#1B4D3E]"
+                    className="mt-0.5 h-4 w-4 accent-[#356854]"
                   />
                   <span>
-                    <span className="block text-sm font-semibold text-[#181A17]">
+                    <span className="block text-sm font-semibold text-[#232A26]">
                       QRIS Dinamis
                     </span>
-                    <span className="block text-xs text-[#4B4F48]">
+                    <span className="block text-xs text-[#525E57]">
                       GoPay, OVO, DANA, m-Banking
                     </span>
                   </span>
                 </label>
 
                 <label
-                  className={`flex min-h-14 items-start gap-2.5 border p-3 transition-colors ${
+                  className={`flex min-h-14 cursor-pointer items-start gap-2.5 rounded-[14px] border p-3 transition-colors ${
                     paymentMethod === "CASHIER"
-                      ? "border-[#1B4D3E] bg-[#DDE9E2]"
-                      : "border-[#CFC8BA] bg-[#EFEBE3]"
+                      ? "border-[#356854] bg-[#EAF2EC]"
+                      : "border-[#E3DED5] bg-[#FAF7F2]"
                   }`}
                 >
                   <input
@@ -277,13 +283,13 @@ export function CartDrawerModal({
                     value="CASHIER"
                     checked={paymentMethod === "CASHIER"}
                     onChange={() => setPaymentMethod("CASHIER")}
-                    className="mt-0.5 h-4 w-4 accent-[#1B4D3E]"
+                    className="mt-0.5 h-4 w-4 accent-[#356854]"
                   />
                   <span>
-                    <span className="block text-sm font-semibold text-[#181A17]">
+                    <span className="block text-sm font-semibold text-[#232A26]">
                       Bayar di Kasir
                     </span>
-                    <span className="block text-xs text-[#4B4F48]">
+                    <span className="block text-xs text-[#525E57]">
                       Tunai atau EDC di meja kasir
                     </span>
                   </span>
@@ -292,20 +298,20 @@ export function CartDrawerModal({
             </fieldset>
           </div>
 
-          <div className="space-y-1.5 border border-[#CFC8BA] bg-[#E3DDD2] p-4 text-sm">
-            <div className="flex justify-between text-[#4B4F48]">
+          <div className="space-y-1.5 rounded-[16px] border border-[#E3DED5] bg-[#F3EDE2] p-4 text-sm">
+            <div className="flex justify-between text-[#525E57]">
               <span>Subtotal</span>
               <span className="font-mono-spec">{formatRupiah(subtotal)}</span>
             </div>
-            <div className="flex justify-between text-[#4B4F48]">
+            <div className="flex justify-between text-[#525E57]">
               <span>Biaya Layanan (5%)</span>
               <span className="font-mono-spec">{formatRupiah(serviceAmount)}</span>
             </div>
-            <div className="flex justify-between text-[#4B4F48]">
+            <div className="flex justify-between text-[#525E57]">
               <span>PB1 Restoran (10%)</span>
               <span className="font-mono-spec">{formatRupiah(taxAmount)}</span>
             </div>
-            <div className="flex justify-between border-t border-[#CFC8BA] pt-2 font-semibold text-[#181A17]">
+            <div className="flex justify-between border-t border-[#E3DED5] pt-2 font-semibold text-[#232A26]">
               <span>Total Tagihan</span>
               <span className="font-mono-spec">{formatRupiah(grandTotal)}</span>
             </div>
@@ -314,7 +320,7 @@ export function CartDrawerModal({
           {errorMsg ? (
             <div
               role="alert"
-              className="border border-[#A61E14] bg-[#FAE6E4] px-3.5 py-2.5 text-sm font-medium text-[#A61E14]"
+              className="rounded-[12px] border border-[#A6281F] bg-[#FCEBE9] px-3.5 py-2.5 text-sm font-medium text-[#A6281F]"
             >
               {errorMsg}
             </div>
