@@ -121,17 +121,17 @@ export async function compileOrderItemsServerSide(
 
       const vessel = compMap.get(cfg.vessel);
       const bean = compMap.get(cfg.bean);
-      const shot = compMap.get(cfg.shot);
-      const milk = compMap.get(cfg.milk);
-      const syrup = compMap.get(cfg.syrup);
-      const sweetness = compMap.get(cfg.sweetness);
-      const finishing = compMap.get(cfg.finishing);
+      const shot = compMap.get(cfg.shot || "shot_double");
+      const milk = compMap.get(cfg.milk || "milk_none");
+      const syrup = compMap.get(cfg.syrup || "syrup_none");
+      const sweetness = compMap.get(cfg.sweetness || "sweet_75");
+      const finishing = compMap.get(cfg.finishing || "finish_none");
 
       const vesselMeta = vessel
         ? safeParseJson<{ temp?: string; ml?: number }>(vessel.visualMeta, {})
         : {};
       const isHot = vesselMeta.temp === "HOT";
-      const ice = isHot ? compMap.get("ice_none") : compMap.get(cfg.ice);
+      const ice = isHot ? compMap.get("ice_none") : compMap.get(cfg.ice || "ice_none");
 
       const selectedList = [vessel, bean, shot, milk, syrup, sweetness, ice, finishing];
       if (selectedList.some((c) => !c)) {
@@ -252,13 +252,13 @@ export async function compileOrderItemsServerSide(
       const base = compMap.get(cfg.base);
       const protein = compMap.get(cfg.protein);
       const veg = cfg.veg ? compMap.get(cfg.veg) : compMap.get("veg_none");
-      const sauce = compMap.get(cfg.sauce);
-      const spice = compMap.get(cfg.spice);
-      const egg = compMap.get(cfg.egg);
+      const sauce = cfg.sauce ? compMap.get(cfg.sauce) : undefined;
+      const spice = cfg.spice ? compMap.get(cfg.spice) : compMap.get("spice_1");
+      const egg = cfg.egg ? compMap.get(cfg.egg) : compMap.get("egg_none");
       const uniqueToppings = Array.from(new Set(cfg.toppings || []));
       const toppings = uniqueToppings.map((code) => compMap.get(code));
 
-      if (!base || !protein || !sauce || !spice || !egg || toppings.some((t) => !t)) {
+      if (!base || !protein || !spice || !egg || toppings.some((t) => !t)) {
         throw new Error("Ada komponen piring Warung yang tidak valid.");
       }
 
@@ -276,7 +276,9 @@ export async function compileOrderItemsServerSide(
 
       const spiceMeta = safeParseJson<{ level?: number }>(spice.visualMeta, {});
       const proteinMeta = safeParseJson<{ allergy?: string }>(protein.visualMeta, {});
-      const sauceMeta = safeParseJson<{ allergy?: string }>(sauce.visualMeta, {});
+      const sauceMeta = sauce
+        ? safeParseJson<{ allergy?: string }>(sauce.visualMeta, {})
+        : {};
 
       const instructions: KitchenInstruction[] = [
         {
@@ -292,15 +294,20 @@ export async function compileOrderItemsServerSide(
         instructions.push({ label: "Sayur / Lauk 2", value: veg.name });
       }
 
-      instructions.push(
-        { label: "Sambal / Saus", value: sauce.name },
-        {
-          label: "Level Pedas",
-          value: spice.name,
-          tone: (spiceMeta.level || 0) >= 2 ? "alert" : "normal",
-        },
-        { label: "Telur / Gorengan", value: egg.name }
-      );
+      if (sauce) {
+        instructions.push(
+          { label: "Sambal / Saus", value: sauce.name },
+          {
+            label: "Level Pedas",
+            value: spice.name,
+            tone: (spiceMeta.level || 0) >= 2 ? "alert" : "normal",
+          }
+        );
+      }
+
+      if (egg.code !== "egg_none") {
+        instructions.push({ label: "Telur / Gorengan", value: egg.name });
+      }
 
       if (toppings.length > 0) {
         instructions.push({

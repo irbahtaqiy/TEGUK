@@ -17,10 +17,27 @@ export function computeBowlProfile(
     config.egg,
     ...config.toppings,
   ];
+  const hasAnything = Boolean(
+    config.base ||
+      config.protein ||
+      (config.veg && config.veg !== "veg_none") ||
+      config.sauce ||
+      (config.egg && config.egg !== "egg_none") ||
+      config.toppings.length > 0
+  );
+
+  if (!hasAnything) {
+    return {
+      totalKcal: 0,
+      metrics: { savory: 0, spice: 0, aroma: 0, freshness: 0 },
+    };
+  }
+
   const sums = { savory: 10, spice: 10, aroma: 10, freshness: 10 };
-  let totalKcal = config.portionSize === "JUMBO" ? 130 : 0;
+  let totalKcal = config.portionSize === "JUMBO" && config.base ? 130 : 0;
 
   for (const code of codes) {
+    if (!code) continue;
     const comp = componentsByCode.get(code);
     if (!comp) continue;
     totalKcal += comp.kcal;
@@ -62,27 +79,34 @@ export function BowlCanvas({
 }: {
   config: BowlRecipeConfig;
   componentsByCode: Map<string, BuilderComponentDTO>;
-  onClearSlot?: (slot: "veg" | "egg") => void;
+  onClearSlot?: (slot: "base" | "protein" | "veg" | "egg" | "sauce") => void;
   onDropIngredient?: (stepKey: string, code: string, name: string) => void;
   dropPulseKey?: number;
 }) {
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
   const [dragOver, setDragOver] = useState(false);
 
-  const base = componentsByCode.get(config.base);
-  const protein = componentsByCode.get(config.protein);
-  const veg = componentsByCode.get(config.veg || "veg_none");
-  const sauce = componentsByCode.get(config.sauce);
+  const base = config.base ? componentsByCode.get(config.base) : undefined;
+  const protein = config.protein ? componentsByCode.get(config.protein) : undefined;
+  const veg =
+    config.veg && config.veg !== "veg_none"
+      ? componentsByCode.get(config.veg)
+      : undefined;
+  const sauce = config.sauce ? componentsByCode.get(config.sauce) : undefined;
   const spice = componentsByCode.get(config.spice);
-  const egg = componentsByCode.get(config.egg);
+  const egg =
+    config.egg && config.egg !== "egg_none"
+      ? componentsByCode.get(config.egg)
+      : undefined;
 
   const spiceLevel = (spice?.visualMeta.level as number) ?? 1;
   const isJumbo = config.portionSize === "JUMBO";
-  const hasVeg = Boolean(veg && veg.code !== "veg_none");
-  const hasEgg = Boolean(egg && egg.code !== "egg_none");
   const isGreenSambal = sauce?.code === "sauce_ijo";
   const hasKerupuk = config.toppings.includes("top_kerupuk");
   const hasBawang = config.toppings.includes("top_bawang");
+
+  const isPlateEmpty =
+    !base && !protein && !veg && !egg && !sauce && !hasKerupuk && !hasBawang;
 
   const baseCutout = getCutoutPath(base, "/images/lauk/cutout-nasi-jeruk.png");
   const proteinCutout = getCutoutPath(protein, "/images/lauk/cutout-ayam-suwir.png");
@@ -94,7 +118,7 @@ export function BowlCanvas({
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ rx: -ny * 10, ry: nx * 12 });
+    setTilt({ rx: -ny * 7, ry: nx * 9 });
   }
 
   function handlePointerLeave() {
@@ -130,241 +154,307 @@ export function BowlCanvas({
 
   return (
     <div
-      className="flex w-full flex-col items-center"
+      className="flex w-full flex-col items-center py-2"
       style={{ perspective: "960px" }}
     >
-      {/* Interactive 3D-Tilt Bento Warung Tray + HTML5 Drag-and-Drop Landing Target */}
+      {/* Overhead Studio Stoneware Dining Scene (No boxy cartoon tray!) */}
       <motion.div
-        key={`tray-pulse-${dropPulseKey}`}
-        initial={dropPulseKey > 0 ? { scale: 0.985, y: 3 } : false}
+        key={`plate-pulse-${dropPulseKey}`}
+        initial={dropPulseKey > 0 ? { scale: 0.988, y: 2 } : false}
         animate={{
-          scale: dragOver ? 1.025 : 1,
+          scale: dragOver ? 1.03 : 1,
           y: 0,
           rotateX: tilt.rx,
           rotateY: tilt.ry,
         }}
-        transition={{ type: "spring", stiffness: 260, damping: 20 }}
+        transition={{ type: "spring", stiffness: 250, damping: 20 }}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`relative w-full max-w-[430px] rounded-[28px] border-2 p-4 transition-colors duration-200 ${
-          dragOver
-            ? "border-[#9A4E31] bg-[#FFF8F2] shadow-[0_24px_54px_rgba(154,78,49,0.22)]"
-            : "border-[#E5D5CB] bg-[#FBF4EE] shadow-[0_18px_42px_rgba(91,74,66,0.14)]"
-        }`}
+        className="relative flex w-full max-w-[390px] items-center justify-center px-3 py-4"
         role="img"
-        aria-label={`Baki Warung interaktif berisi ${base?.name || ""}, ${protein?.name || ""}. Anda dapat menarik kartu lauk langsung ke baki ini.`}
+        aria-label={
+          isPlateEmpty
+            ? "Piring keramik beralas daun pisang masih kosong. Ketuk atau tarik lauk di sebelah kanan untuk menata piring Anda."
+            : `Piring keramik berisi ${[base?.name, protein?.name, veg?.name, egg?.name, sauce?.name].filter(Boolean).join(", ")}.`
+        }
       >
         {dragOver ? (
-          <div className="pointer-events-none absolute inset-x-0 -top-3.5 z-40 flex justify-center">
-            <span className="rounded-full bg-[#9A4E31] px-3.5 py-1 text-xs font-semibold text-white shadow-md">
+          <div className="pointer-events-none absolute inset-x-0 -top-1 z-40 flex justify-center">
+            <span className="rounded-full bg-[#9A4E31] px-4 py-1.5 text-xs font-semibold text-white shadow-md">
               Lepas di sini untuk menata ke piring
             </span>
           </div>
         ) : null}
 
-        <div className="grid grid-cols-[1fr_88px] items-center gap-3 sm:grid-cols-[1fr_100px]">
-          {/* Recessed Main Bento Plate Well */}
-          <div className="relative flex aspect-square items-center justify-center rounded-[22px] border border-[#EADCD3] bg-[#F2E5DC]/80 p-2.5 shadow-[inset_0_3px_10px_rgba(91,74,66,0.09)]">
-            {/* Warm Ceramic Stoneware Plate */}
+        {/* Sculptural Ceramic Stoneware Plate */}
+        <div
+          className={`relative flex aspect-square w-[300px] items-center justify-center rounded-full transition-shadow duration-300 sm:w-[348px] ${
+            dragOver
+              ? "ring-4 ring-[#9A4E31]/35"
+              : ""
+          }`}
+          style={{
+            background:
+              "radial-gradient(circle at 28% 24%, #FFFDF9 0%, #F5EFE4 56%, #DFD5C5 88%, #CBBFA9 100%)",
+            boxShadow:
+              "0 26px 48px rgba(68, 52, 42, 0.22), 0 8px 18px rgba(68, 52, 42, 0.12), inset 0 2px 4px rgba(255,255,255,0.95)",
+          }}
+        >
+          {/* Subtle Artisan Ceramic Glaze Rim */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-2.5 rounded-full border border-[#D8CBB8]/65"
+          />
+
+          {/* Inner Recessed Plate Well */}
+          <div
+            className="relative h-[84%] w-[84%] overflow-hidden rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle at 35% 30%, #FAF5EC 0%, #EFE6D8 72%, #DFD3C1 100%)",
+              boxShadow: "inset 0 6px 18px rgba(56, 44, 34, 0.18)",
+            }}
+          >
+            {/* Fresh Organic Banana Leaf Liner */}
             <div
-              className="relative flex h-full w-full items-center justify-center rounded-full"
+              aria-hidden="true"
+              className="absolute inset-2 rounded-full"
               style={{
                 background:
-                  "radial-gradient(circle at 30% 25%, #FFFFFF 0%, #F4EFE6 64%, #DDD4C5 100%)",
+                  "radial-gradient(circle at 30% 24%, #3B7C50 0%, #275B38 56%, #1B4228 100%)",
                 boxShadow:
-                  "0 14px 28px rgba(91, 74, 66, 0.18), inset 0 2px 3px rgba(255,255,255,0.94)",
+                  "0 2px 6px rgba(15, 36, 22, 0.28), inset 0 0 20px rgba(8, 22, 13, 0.42)",
               }}
-            >
-              <div
-                className="relative h-[86%] w-[86%] overflow-hidden rounded-full"
-                style={{
-                  boxShadow: "inset 0 5px 14px rgba(52, 46, 38, 0.2)",
-                }}
-              >
-                {/* Natural Banana Leaf Liner */}
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-1 rounded-full"
-                  style={{
-                    background:
-                      "radial-gradient(circle at 32% 26%, #34774D 0%, #245A38 58%, #1A4329 100%)",
-                    boxShadow: "inset 0 0 16px rgba(10, 26, 15, 0.45)",
-                  }}
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-1 rounded-full opacity-30"
-                  style={{
-                    background:
-                      "repeating-linear-gradient(124deg, transparent 0px, transparent 7px, rgba(176, 224, 186, 0.38) 8px, transparent 10px)",
-                  }}
-                />
+            />
+            {/* Banana Leaf Natural Veins + Soft Sheen */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-2 rounded-full opacity-28"
+              style={{
+                background:
+                  "repeating-linear-gradient(122deg, transparent 0px, transparent 8px, rgba(190, 232, 198, 0.4) 9px, transparent 11px)",
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-2 rounded-full"
+              style={{
+                background:
+                  "radial-gradient(circle at 26% 22%, rgba(255,255,255,0.16) 0%, transparent 52%)",
+              }}
+            />
 
-                {/* 1. Rice / Noodle Base Cutout (Parabolic Drop-in) */}
+            {/* EMPTY PLATE INVITATION GUIDES */}
+            <AnimatePresence>
+              {isPlateEmpty ? (
                 <motion.div
-                  key={base?.code}
-                  initial={{ y: -32, scale: 0.8, opacity: 0 }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, scale: 0.92 }}
+                  transition={{ duration: 0.25 }}
+                  className="pointer-events-none absolute inset-4 z-10 flex flex-col items-center justify-center rounded-full border border-dashed border-white/35 px-6 text-center"
+                >
+                  <span className="font-mono-spec rounded-full bg-black/25 px-3 py-1 text-[10px] font-medium uppercase tracking-widest text-white/95 backdrop-blur-xs">
+                    Piring Kosong
+                  </span>
+                  <p className="mt-2.5 text-xs font-medium leading-relaxed text-white/90">
+                    Ketuk atau tarik nasi, lauk, dan sambal di kanan untuk menata piringmu.
+                  </p>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+
+            {/* 1. Rice / Noodle Base (Generous bottom-center portion, tap to remove) */}
+            <AnimatePresence>
+              {base ? (
+                <motion.button
+                  key={base.code}
+                  type="button"
+                  title={`Ketuk untuk melepas ${base.name}`}
+                  onClick={() => onClearSlot?.("base")}
+                  initial={{ y: -38, scale: 0.78, opacity: 0 }}
                   animate={{ y: 0, scale: isJumbo ? 1.12 : 1, opacity: 1 }}
-                  transition={{ type: "spring", stiffness: 320, damping: 18 }}
-                  className="pointer-events-none absolute bottom-2 left-1/2 z-10 h-[56%] w-[56%] -translate-x-1/2"
+                  exit={{ scale: 0.7, opacity: 0 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 18 }}
+                  className="absolute bottom-3 left-1/2 z-10 h-[56%] w-[56%] -translate-x-1/2 transition-transform hover:scale-[1.03] active:scale-95"
                 >
                   <img
                     src={baseCutout}
-                    alt={base?.name || "Nasi"}
-                    width={150}
-                    height={150}
-                    className={`h-full w-full object-contain drop-shadow-[0_10px_14px_rgba(8,22,12,0.5)] ${
-                      base?.code === "base_nasi_merem"
-                        ? "sepia-[0.28] saturate-[1.35]"
-                        : base?.code === "base_mie_tek"
-                          ? "sepia-[0.42] saturate-[1.6]"
+                    alt={base.name}
+                    width={190}
+                    height={190}
+                    className={`h-full w-full object-contain drop-shadow-[0_12px_18px_rgba(8,22,12,0.58)] ${
+                      base.code === "base_nasi_merem"
+                        ? "sepia-[0.26] saturate-[1.32]"
+                        : base.code === "base_mie_tek"
+                          ? "sepia-[0.4] saturate-[1.52]"
                           : ""
                     }`}
                   />
-                </motion.div>
-
-                {/* 2. Main Protein Cutout (Parabolic Toss-in) */}
-                <AnimatePresence mode="popLayout">
-                  <motion.div
-                    key={protein?.code}
-                    initial={{ x: 46, y: -44, rotate: 14, scale: 0.72, opacity: 0 }}
-                    animate={{ x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 }}
-                    exit={{ scale: 0.76, opacity: 0 }}
-                    transition={{ type: "spring", stiffness: 300, damping: 17 }}
-                    className="pointer-events-none absolute left-2 top-3 z-20 h-[52%] w-[52%]"
-                  >
-                    <img
-                      src={proteinCutout}
-                      alt={protein?.name || "Lauk Utama"}
-                      width={140}
-                      height={140}
-                      className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(8,22,12,0.52)]"
+                  {/* Crispy golden bawang goreng specks over rice when enabled */}
+                  {hasBawang ? (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-[26%] rounded-full"
+                      style={{
+                        backgroundImage:
+                          "radial-gradient(#9B4C1D 1.8px, transparent 1.8px), radial-gradient(#C87A35 1.5px, transparent 1.5px)",
+                        backgroundSize: "14px 14px",
+                        backgroundPosition: "0 0, 7px 6px",
+                        opacity: 0.78,
+                      }}
                     />
-                  </motion.div>
-                </AnimatePresence>
-
-                {/* 3. Vegetable Side Cutout (Tap to Remove) */}
-                <AnimatePresence>
-                  {hasVeg && veg ? (
-                    <motion.button
-                      key={veg.code}
-                      type="button"
-                      title={`Ketuk untuk melepas ${veg.name}`}
-                      onClick={() => onClearSlot?.("veg")}
-                      initial={{ x: 36, y: -36, rotate: -12, scale: 0.72, opacity: 0 }}
-                      animate={{ x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 }}
-                      exit={{ scale: 0.65, opacity: 0 }}
-                      transition={{ type: "spring", stiffness: 310, damping: 18 }}
-                      className="absolute right-2 top-4 z-20 h-[42%] w-[42%] transition-transform hover:scale-105 active:scale-95"
-                    >
-                      <img
-                        src={vegCutout}
-                        alt={veg.name}
-                        width={110}
-                        height={110}
-                        className="h-full w-full object-contain drop-shadow-[0_10px_14px_rgba(8,22,12,0.48)]"
-                      />
-                      <span className="sr-only">Hapus {veg.name}</span>
-                    </motion.button>
                   ) : null}
-                </AnimatePresence>
+                  <span className="sr-only">Hapus {base.name}</span>
+                </motion.button>
+              ) : null}
+            </AnimatePresence>
 
-                {/* 4. Egg / Perkedel Cutout (Tap to Remove) */}
-                <AnimatePresence>
-                  {hasEgg && egg ? (
-                    <motion.button
-                      key={egg.code}
-                      type="button"
-                      title={`Ketuk untuk melepas ${egg.name}`}
-                      onClick={() => onClearSlot?.("egg")}
-                      initial={{ x: 28, y: -30, scale: 0.72, opacity: 0 }}
-                      animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
-                      exit={{ scale: 0.65, opacity: 0 }}
-                      transition={{ type: "spring", stiffness: 310, damping: 18 }}
-                      className="absolute bottom-4 right-2.5 z-30 h-[38%] w-[38%] transition-transform hover:scale-105 active:scale-95"
-                    >
-                      <img
-                        src={eggCutout}
-                        alt={egg.name}
-                        width={100}
-                        height={100}
-                        className="h-full w-full object-contain drop-shadow-[0_10px_14px_rgba(8,22,12,0.5)]"
-                      />
-                      <span className="sr-only">Hapus {egg.name}</span>
-                    </motion.button>
-                  ) : null}
-                </AnimatePresence>
+            {/* 2. Main Protein (Generous upper-left hero portion, tap to remove) */}
+            <AnimatePresence>
+              {protein ? (
+                <motion.button
+                  key={protein.code}
+                  type="button"
+                  title={`Ketuk untuk melepas ${protein.name}`}
+                  onClick={() => onClearSlot?.("protein")}
+                  initial={{ x: 46, y: -42, rotate: 12, scale: 0.72, opacity: 0 }}
+                  animate={{ x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.7, opacity: 0 }}
+                  transition={{ type: "spring", stiffness: 290, damping: 17 }}
+                  className="absolute left-5 top-5 z-20 h-[48%] w-[48%] transition-transform hover:scale-[1.03] active:scale-95"
+                >
+                  <img
+                    src={proteinCutout}
+                    alt={protein.name}
+                    width={170}
+                    height={170}
+                    className="h-full w-full object-contain drop-shadow-[0_12px_18px_rgba(8,22,12,0.6)]"
+                  />
+                  <span className="sr-only">Hapus {protein.name}</span>
+                </motion.button>
+              ) : null}
+            </AnimatePresence>
 
-                {/* 5. Sambal Dollop */}
-                <motion.div
-                  key={sauce?.code}
-                  initial={{ scale: 0.6, opacity: 0 }}
+            {/* 3. Vegetable Side (Upper-right portion, tap to remove) */}
+            <AnimatePresence>
+              {veg ? (
+                <motion.button
+                  key={veg.code}
+                  type="button"
+                  title={`Ketuk untuk melepas ${veg.name}`}
+                  onClick={() => onClearSlot?.("veg")}
+                  initial={{ x: 34, y: -34, rotate: -10, scale: 0.72, opacity: 0 }}
+                  animate={{ x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.65, opacity: 0 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 18 }}
+                  className="absolute right-5 top-6 z-20 h-[40%] w-[40%] transition-transform hover:scale-[1.04] active:scale-95"
+                >
+                  <img
+                    src={vegCutout}
+                    alt={veg.name}
+                    width={136}
+                    height={136}
+                    className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(8,22,12,0.54)]"
+                  />
+                  <span className="sr-only">Hapus {veg.name}</span>
+                </motion.button>
+              ) : null}
+            </AnimatePresence>
+
+            {/* 4. Egg / Perkedel (Bottom-right portion, tap to remove) */}
+            <AnimatePresence>
+              {egg ? (
+                <motion.button
+                  key={egg.code}
+                  type="button"
+                  title={`Ketuk untuk melepas ${egg.name}`}
+                  onClick={() => onClearSlot?.("egg")}
+                  initial={{ x: 26, y: -28, scale: 0.72, opacity: 0 }}
+                  animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.65, opacity: 0 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 18 }}
+                  className="absolute bottom-5 right-5 z-30 h-[38%] w-[38%] transition-transform hover:scale-[1.04] active:scale-95"
+                >
+                  <img
+                    src={eggCutout}
+                    alt={egg.name}
+                    width={120}
+                    height={120}
+                    className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(8,22,12,0.56)]"
+                  />
+                  <span className="sr-only">Hapus {egg.name}</span>
+                </motion.button>
+              ) : null}
+            </AnimatePresence>
+
+            {/* 5. Sambal Dollop on Leaf (natural earthy green for Sambal Ijo, never neon!) */}
+            <AnimatePresence>
+              {sauce ? (
+                <motion.button
+                  key={sauce.code}
+                  type="button"
+                  title={`Ketuk untuk melepas ${sauce.name}`}
+                  onClick={() => onClearSlot?.("sauce")}
+                  initial={{ scale: 0.55, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.55, opacity: 0 }}
                   transition={{ type: "spring", stiffness: 340, damping: 16 }}
-                  className="pointer-events-none absolute bottom-5 left-3 z-30 h-[27%] w-[27%]"
+                  className="absolute bottom-6 left-6 z-30 h-[26%] w-[26%] transition-transform hover:scale-105 active:scale-95"
                 >
                   <img
                     src={sambalCutout}
-                    alt={sauce?.name || "Sambal"}
-                    width={64}
-                    height={64}
-                    className={`h-full w-full object-contain drop-shadow-[0_6px_10px_rgba(8,22,12,0.5)] ${
-                      isGreenSambal ? "hue-rotate-[88deg] saturate-[1.1]" : ""
+                    alt={sauce.name}
+                    width={84}
+                    height={84}
+                    className={`h-full w-full object-contain drop-shadow-[0_8px_12px_rgba(8,22,12,0.55)] ${
+                      isGreenSambal
+                        ? "hue-rotate-[72deg] saturate-[0.68] brightness-[0.86]"
+                        : ""
                     }`}
                   />
-                </motion.div>
-
-                {/* Subtle Warm Rising Aroma Steam Overlay */}
-                <svg
-                  viewBox="0 0 160 160"
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-30 h-full w-full opacity-25"
-                >
-                  <path
-                    d="M58 104 C50 86, 68 72, 60 52"
-                    stroke="#FFFFFF"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                  <path
-                    d="M96 98 C88 80, 106 66, 98 46"
-                    stroke="#FFFFFF"
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                </svg>
-              </div>
-            </div>
+                  <span className="sr-only">Hapus {sauce.name}</span>
+                </motion.button>
+              ) : null}
+            </AnimatePresence>
           </div>
+        </div>
 
-          {/* Right Bento Side Pockets (Spice Level + Crunchy Kerupuk/Bawang) */}
-          <div className="flex h-full flex-col justify-between gap-2.5">
-            {/* Spice / Sambal Cup with Live Heat Aura on Lv 2-3 */}
-            <div
-              className={`flex flex-1 flex-col items-center justify-center rounded-[20px] border p-2.5 text-center shadow-[inset_0_2px_6px_rgba(91,74,66,0.06)] transition-colors ${
-                spiceLevel >= 2
-                  ? "border-[#E3B4A4] bg-[#FAE8E2]"
-                  : "border-[#EADCD3] bg-[#F2E5DC]/80"
-              }`}
+        {/* Artisan Ceramic Side Dish: Handcrafted Sambal Ramekin (appears filled when sambal chosen) */}
+        <AnimatePresence>
+          {sauce ? (
+            <motion.div
+              initial={{ scale: 0.7, opacity: 0, y: 8 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.7, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 320, damping: 20 }}
+              className="absolute bottom-2 right-1 z-30 flex flex-col items-center"
             >
-              <div className="relative h-12 w-12">
+              <div
+                className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#E9DDD0] p-1.5"
+                style={{
+                  background:
+                    "radial-gradient(circle at 30% 30%, #FFFDF9 0%, #EFE6D8 100%)",
+                  boxShadow: "0 10px 20px rgba(68, 52, 42, 0.2)",
+                }}
+              >
                 <img
                   src={sambalCutout}
-                  alt={sauce?.name || "Sambal"}
-                  width={52}
-                  height={52}
-                  className={`h-full w-full object-contain drop-shadow-sm ${
-                    isGreenSambal ? "hue-rotate-[88deg] saturate-[1.1]" : ""
+                  alt={sauce.name}
+                  width={48}
+                  height={48}
+                  className={`h-full w-full object-contain ${
+                    isGreenSambal
+                      ? "hue-rotate-[72deg] saturate-[0.68] brightness-[0.86]"
+                      : ""
                   }`}
                 />
               </div>
               <span
-                className={`font-mono-spec mt-1 rounded-full px-2.5 py-0.5 text-[10px] font-medium text-white ${
+                className={`font-mono-spec -mt-2 rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-xs ${
                   spiceLevel >= 3
                     ? "bg-[#A61E14]"
                     : spiceLevel === 2
@@ -374,60 +464,27 @@ export function BowlCanvas({
               >
                 Lv {spiceLevel}
               </span>
-              <span className="mt-0.5 line-clamp-1 text-[10px] font-semibold text-[#5B4A42]">
-                {sauce?.name.replace("Sambal ", "") || "Sambal"}
-              </span>
-            </div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
 
-            {/* Crunchy Side Compartment */}
-            <div className="flex flex-1 flex-col items-center justify-center rounded-[20px] border border-[#EADCD3] bg-[#F2E5DC]/80 p-2.5 text-center shadow-[inset_0_2px_6px_rgba(91,74,66,0.06)]">
-              {hasKerupuk || hasBawang ? (
-                <>
-                  <svg viewBox="0 0 40 40" className="h-10 w-10" aria-hidden="true">
-                    <circle
-                      cx="20"
-                      cy="20"
-                      r="16"
-                      fill="#FAF6EE"
-                      stroke="#DCC8B6"
-                      strokeWidth="1.5"
-                    />
-                    <path
-                      d="M11 22 C13 14, 21 12, 27 16 C31 19, 28 28, 20 28 C14 28, 10 25, 11 22 Z"
-                      fill="#F3E5CE"
-                      stroke="#C99B6B"
-                      strokeWidth="1.4"
-                    />
-                    <path
-                      d="M15 20 Q20 17 24 21 Q20 25 15 20 Z"
-                      fill="none"
-                      stroke="#B88252"
-                      strokeWidth="1.2"
-                    />
-                    {hasBawang ? (
-                      <>
-                        <circle cx="16" cy="14" r="1.6" fill="#9A4E31" />
-                        <circle cx="25" cy="13" r="1.5" fill="#7D3B21" />
-                        <circle cx="21" cy="25" r="1.6" fill="#9A4E31" />
-                      </>
-                    ) : null}
-                  </svg>
-                  <span className="mt-1 line-clamp-1 text-[10px] font-semibold text-[#232A26]">
-                    {hasKerupuk && hasBawang
-                      ? "Kerupuk+"
-                      : hasKerupuk
-                        ? "Kerupuk"
-                        : "Bawang"}
-                  </span>
-                </>
-              ) : (
-                <span className="text-[10px] font-medium text-[#5B4A42]">
-                  + Pelengkap
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
+        {/* Crisp Kerupuk / Bawang Pill Badge tucked cleanly at bottom-left when selected */}
+        <AnimatePresence>
+          {hasKerupuk || hasBawang ? (
+            <motion.div
+              initial={{ scale: 0.8, opacity: 0, y: 6 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              className="absolute bottom-3 left-1 z-30 rounded-full border border-[#E7D3C7] bg-white/95 px-3 py-1 text-[11px] font-semibold text-[#232A26] shadow-sm backdrop-blur-xs"
+            >
+              {hasKerupuk && hasBawang
+                ? "+ Kerupuk & Bawang"
+                : hasKerupuk
+                  ? "+ Kerupuk Putih"
+                  : "+ Bawang Goreng"}
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
       </motion.div>
     </div>
   );
