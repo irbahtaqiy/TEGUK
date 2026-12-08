@@ -211,8 +211,8 @@ export function BowlBuilderClient({
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <p className="text-sm font-medium text-[#4B534D]">
+      <div className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8">
+        <p className="text-sm font-medium text-[#4B4F48]">
           Menyiapkan Etalase Warung Modern...
         </p>
       </div>
@@ -221,8 +221,8 @@ export function BowlBuilderClient({
 
   if (errorMsg) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <div className="rounded-[14px] border border-[#B42318] bg-[#FCEAE8] p-5 text-sm text-[#B42318]">
+      <div className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8">
+        <div className="border border-[#A61E14] bg-[#FAE6E4] p-5 text-sm text-[#A61E14]">
           {errorMsg}
         </div>
       </div>
@@ -230,21 +230,21 @@ export function BowlBuilderClient({
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-28 pt-5 sm:px-6 lg:pb-12">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto max-w-[1240px] px-5 pb-28 pt-6 sm:px-8 lg:pb-14">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#CFC8BA] pb-5">
         <div>
           <Link
             href={menuHref}
-            className="inline-flex min-h-9 items-center text-xs font-semibold text-[#1B4D3E] hover:underline"
+            className="nav-link-draw inline-flex min-h-9 items-center text-xs font-semibold text-[#1B4D3E]"
           >
             Kembali ke Menu Meja
           </Link>
-          <h1 className="mt-1 font-display text-[clamp(1.6rem,3.4vw,2.3rem)] font-semibold leading-tight text-[#141715]">
+          <h1 className="mt-1 font-display text-[clamp(1.8rem,3.6vw,2.7rem)] font-medium leading-[1.06] text-[#181A17]">
             Etalase Warung Modern
           </h1>
-          <p className="mt-0.5 text-xs text-[#4B534D]">
-            Pilih lauk dari nampan etalase kaca dan susun langsung di atas piring daun pisang
-            Anda.
+          <p className="mt-1 text-sm text-[#4B4F48]">
+            Pilih lauk dari nampan etalase hangat dan susun langsung di atas
+            piring daun pisang. Ketuk sayur atau telur di piring untuk melepas.
           </p>
         </div>
         <button
@@ -253,26 +253,26 @@ export function BowlBuilderClient({
             setConfig({ ...DEFAULT_BOWL, customName: "" });
             setActiveStep(0);
           }}
-          className="min-h-11 rounded-[10px] border border-[#D8DDD6] bg-white px-3.5 text-xs font-semibold text-[#141715] hover:bg-[#EEF1EC]"
+          className="press-tactile min-h-11 rounded-[6px] border border-[#CFC8BA] bg-[#FAF8F4] px-4 text-xs font-semibold text-[#181A17] hover:bg-[#E3DDD2]"
         >
           Reset Piring
         </button>
       </div>
 
       {/* Warung Quick Combos */}
-      <section aria-label="Paket racikan favorit warung" className="mt-4">
+      <section aria-label="Paket racikan favorit warung" className="mt-5">
         <div className="flex gap-2.5 overflow-x-auto pb-1">
           {presets.map((preset) => (
             <button
               key={preset.id}
               type="button"
               onClick={() => applyPreset(preset)}
-              className="min-h-14 shrink-0 rounded-[12px] border border-[#D8DDD6] bg-white px-4 py-2 text-left transition-colors hover:border-[#1B4D3E] hover:bg-[#E4EFE9]"
+              className="press-tactile min-h-14 shrink-0 border border-[#CFC8BA] bg-[#FAF8F4] px-4 py-2 text-left hover:border-[#1B4D3E] hover:bg-[#DDE9E2]"
             >
-              <span className="block text-xs font-semibold text-[#141715]">
+              <span className="block text-xs font-semibold text-[#181A17]">
                 {preset.name}
               </span>
-              <span className="mt-0.5 block max-w-52 truncate text-[11px] text-[#4B534D]">
+              <span className="mt-0.5 block max-w-52 truncate text-[11px] text-[#4B4F48]">
                 {preset.tagline}
               </span>
             </button>
@@ -280,22 +280,24 @@ export function BowlBuilderClient({
         </div>
       </section>
 
-      <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        {/* Sticky Real-Photo Overhead Plate Stage */}
-        <aside className="rounded-[16px] border border-[#D8DDD6] bg-white p-5 lg:sticky lg:top-20 lg:col-span-5">
+      <div className="mt-6 grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+        {/* Left 5 Cols: Dark Architectural Teak Plating Stage */}
+        <aside className="dark-surface bg-[#16211C] p-5 text-[#EFEBE3] sm:p-6 lg:sticky lg:top-20 lg:col-span-5">
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold text-[#1B4D3E]">Piring Anda Saat Ini</p>
-              <p className="font-display text-lg font-semibold text-[#141715]">
+            <div className="min-w-0">
+              <p className="font-mono-spec text-[11px] uppercase tracking-[0.12em] text-[#E8B87E]">
+                Meja Saji Daun Pisang
+              </p>
+              <p className="mt-0.5 truncate font-display text-xl font-medium text-[#EFEBE3]">
                 {config.customName?.trim() || "Piring Prasmanan Warung"}
               </p>
             </div>
-            <p className="tabular-nums text-lg font-semibold text-[#8C5225]">
+            <p className="font-mono-spec shrink-0 text-lg font-medium text-[#E8B87E]">
               {formatRupiah(totalPrice)}
             </p>
           </div>
 
-          <div className="my-3 flex flex-col items-center rounded-[14px] border border-[#EEF1EC] bg-[#EEF1EC] px-3 py-4">
+          <div className="my-5 flex flex-col items-center">
             <BowlCanvas
               config={config}
               componentsByCode={byCode}
@@ -307,20 +309,24 @@ export function BowlBuilderClient({
               }
             />
 
-            {/* Portion size switch */}
-            <div className="mt-3 inline-flex rounded-full border border-[#D8DDD6] bg-white p-1">
+            {/* Portion size architectural segment switch */}
+            <div className="mt-5 grid w-full grid-cols-2 border border-[#EFEBE3]/20 bg-[#101814] p-1">
               {(["REGULER", "JUMBO"] as const).map((sz) => (
                 <button
                   key={sz}
                   type="button"
-                  onClick={() => setConfig((prev) => ({ ...prev, portionSize: sz }))}
-                  className={`min-h-9 rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                  onClick={() =>
+                    setConfig((prev) => ({ ...prev, portionSize: sz }))
+                  }
+                  className={`press-tactile min-h-10 px-3 text-xs font-semibold ${
                     (config.portionSize || "REGULER") === sz
-                      ? "bg-[#1B4D3E] text-white"
-                      : "text-[#4B534D] hover:text-[#141715]"
+                      ? "bg-[#EFEBE3] text-[#16211C]"
+                      : "text-[#C4D0C7] hover:text-[#EFEBE3]"
                   }`}
                 >
-                  {sz === "REGULER" ? "Porsi Reguler" : "Porsi Jumbo (+Rp 6.000)"}
+                  {sz === "REGULER"
+                    ? "Porsi Reguler"
+                    : "Porsi Jumbo (+Rp 6.000)"}
                 </button>
               ))}
             </div>
@@ -328,11 +334,11 @@ export function BowlBuilderClient({
 
           <BowlTasteBars metrics={profile.metrics} kcal={profile.totalKcal} />
 
-          <div className="mt-4 space-y-2.5">
+          <div className="mt-5 space-y-3 border-t border-[#EFEBE3]/14 pt-4">
             <div>
               <label
                 htmlFor="bowl-recipe-name"
-                className="block text-xs font-semibold text-[#141715]"
+                className="block text-xs font-medium text-[#C4D0C7]"
               >
                 Beri nama piring ini (opsional)
               </label>
@@ -345,14 +351,14 @@ export function BowlBuilderClient({
                   setConfig((prev) => ({ ...prev, customName: e.target.value }))
                 }
                 placeholder="Contoh: Cumi Pete Pedas Siang"
-                className="mt-1 min-h-11 w-full rounded-[10px] border border-[#D8DDD6] bg-[#F7F8F6] px-3 text-sm text-[#141715]"
+                className="mt-1.5 min-h-11 w-full rounded-[6px] border border-[#EFEBE3]/20 bg-[#1E2B25] px-3 text-sm text-[#EFEBE3] placeholder:text-[#9AA79F]"
               />
             </div>
 
             {feedbackMsg ? (
               <p
                 role="status"
-                className="rounded-[10px] border border-[#1B4D3E] bg-[#E4EFE9] px-3 py-2 text-xs font-semibold text-[#1B4D3E]"
+                className="border border-[#E8B87E]/50 bg-[#1E2E26] px-3 py-2 text-xs font-medium text-[#E8B87E]"
               >
                 {feedbackMsg}
               </p>
@@ -362,15 +368,15 @@ export function BowlBuilderClient({
               <button
                 type="button"
                 onClick={handleSaveCard}
-                className="min-h-12 flex-1 rounded-[10px] border border-[#D8DDD6] bg-[#F7F8F6] px-3 text-xs font-semibold text-[#141715] hover:bg-[#EEF1EC]"
+                className="press-tactile min-h-12 flex-1 rounded-[6px] border border-[#EFEBE3]/25 bg-transparent px-3 text-xs font-semibold text-[#EFEBE3] hover:bg-[#EFEBE3]/10"
               >
-                Simpan Kartu Resep
+                Simpan Resep
               </button>
               <button
                 type="button"
                 disabled={hasUnavailableSelected}
                 onClick={handleAddToCart}
-                className="min-h-12 flex-[1.5] rounded-[10px] bg-[#1B4D3E] px-4 text-sm font-semibold text-white hover:bg-[#143B2F] disabled:opacity-50"
+                className="press-tactile min-h-12 flex-[1.5] rounded-[6px] bg-[#EFEBE3] px-4 text-sm font-semibold text-[#16211C] hover:bg-[#E3DDD2] disabled:opacity-50"
               >
                 Masukkan Keranjang
               </button>
@@ -378,12 +384,12 @@ export function BowlBuilderClient({
           </div>
         </aside>
 
-        {/* Glass Counter Etalase Trays */}
-        <section className="space-y-4 lg:col-span-7">
+        {/* Right 7 Cols: Open Stainless-and-Glass Etalase Counter Trays */}
+        <section className="space-y-6 lg:col-span-7">
           <div
             role="tablist"
             aria-label="Nampan etalase warung"
-            className="flex gap-2 overflow-x-auto pb-1"
+            className="flex gap-6 overflow-x-auto border-b border-[#CFC8BA]"
           >
             {STEPS.map((step, idx) => (
               <button
@@ -392,10 +398,10 @@ export function BowlBuilderClient({
                 role="tab"
                 aria-selected={activeStep === idx}
                 onClick={() => setActiveStep(idx)}
-                className={`min-h-11 shrink-0 rounded-full px-4 text-xs font-semibold transition-colors ${
+                className={`min-h-12 shrink-0 border-b-2 pb-3 text-sm font-semibold transition-colors ${
                   activeStep === idx
-                    ? "bg-[#1B4D3E] text-white"
-                    : "border border-[#D8DDD6] bg-white text-[#141715] hover:bg-[#EEF1EC]"
+                    ? "border-[#181A17] text-[#181A17]"
+                    : "border-transparent text-[#4B4F48] hover:text-[#181A17]"
                 }`}
               >
                 {step.label}
@@ -403,11 +409,11 @@ export function BowlBuilderClient({
             ))}
           </div>
 
-          <div className="rounded-[16px] border border-[#D8DDD6] bg-white p-5">
+          <div className="space-y-8">
             {activeStep === 0 ? (
               <PhotoEtalaseGrid
                 title="Pilih Nasi atau Mie"
-                hint="Ketuk nampan untuk meletakkan dasar karbo di tengah piring."
+                hint="Ketuk nampan untuk meletakkan dasar karbo di tengah daun pisang."
                 options={byStep("base")}
                 selectedCode={config.base}
                 onSelect={(code) => setConfig((prev) => ({ ...prev, base: code }))}
@@ -420,7 +426,9 @@ export function BowlBuilderClient({
                 hint="Dimasak segar setiap hari di dapur Warung TEGUK."
                 options={byStep("protein")}
                 selectedCode={config.protein}
-                onSelect={(code) => setConfig((prev) => ({ ...prev, protein: code }))}
+                onSelect={(code) =>
+                  setConfig((prev) => ({ ...prev, protein: code }))
+                }
               />
             ) : null}
 
@@ -435,40 +443,46 @@ export function BowlBuilderClient({
             ) : null}
 
             {activeStep === 3 ? (
-              <div className="space-y-6">
+              <>
                 <PhotoEtalaseGrid
                   title="Pilih Sambal & Siraman"
                   hint="Kunci rasa pedas dan gurih pada piring Anda."
                   options={byStep("sauce")}
                   selectedCode={config.sauce}
-                  onSelect={(code) => setConfig((prev) => ({ ...prev, sauce: code }))}
+                  onSelect={(code) =>
+                    setConfig((prev) => ({ ...prev, sauce: code }))
+                  }
                 />
                 <div>
-                  <h3 className="font-display text-lg font-semibold text-[#141715]">
+                  <h3 className="font-display text-xl font-medium text-[#181A17]">
                     Level Kepedasan
                   </h3>
-                  <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {byStep("spice").map((opt) => {
                       const active = config.spice === opt.code;
                       return (
                         <button
                           key={opt.id}
                           type="button"
-                          onClick={() => setConfig((prev) => ({ ...prev, spice: opt.code }))}
-                          className={`flex min-h-14 items-center justify-between gap-2 rounded-[12px] border p-3.5 text-left transition-colors ${
+                          onClick={() =>
+                            setConfig((prev) => ({ ...prev, spice: opt.code }))
+                          }
+                          className={`press-tactile flex min-h-16 items-center justify-between gap-2 border p-4 text-left ${
                             active
-                              ? "border-[#B42318] bg-[#FCEAE8]"
-                              : "border-[#D8DDD6] bg-[#F7F8F6] hover:bg-[#EEF1EC]"
+                              ? "border-[#A61E14] bg-[#FAE6E4]"
+                              : "border-[#CFC8BA] bg-[#FAF8F4] hover:bg-[#E3DDD2]/55"
                           }`}
                         >
                           <div>
-                            <span className="block text-sm font-semibold text-[#141715]">
+                            <span className="block text-sm font-semibold text-[#181A17]">
                               {opt.name}
                             </span>
-                            <span className="block text-xs text-[#4B534D]">{opt.subtitle}</span>
+                            <span className="block text-xs text-[#4B4F48]">
+                              {opt.subtitle}
+                            </span>
                           </div>
                           {opt.priceDelta > 0 ? (
-                            <span className="shrink-0 tabular-nums text-xs font-semibold text-[#B42318]">
+                            <span className="font-mono-spec shrink-0 text-xs font-medium text-[#A61E14]">
                               +{formatRupiah(opt.priceDelta)}
                             </span>
                           ) : null}
@@ -477,11 +491,11 @@ export function BowlBuilderClient({
                     })}
                   </div>
                 </div>
-              </div>
+              </>
             ) : null}
 
             {activeStep === 4 ? (
-              <div className="space-y-6">
+              <>
                 <PhotoEtalaseGrid
                   title="Tambahan Telur & Gorengan"
                   hint="Pelengkap khas etalase warteg modern."
@@ -490,10 +504,10 @@ export function BowlBuilderClient({
                   onSelect={(code) => setConfig((prev) => ({ ...prev, egg: code }))}
                 />
                 <div>
-                  <h3 className="font-display text-lg font-semibold text-[#141715]">
+                  <h3 className="font-display text-xl font-medium text-[#181A17]">
                     Pelengkap &amp; Kerupuk (Bisa Pilih Banyak)
                   </h3>
-                  <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {byStep("topping").map((opt) => {
                       const active = config.toppings.includes(opt.code);
                       return (
@@ -503,21 +517,21 @@ export function BowlBuilderClient({
                           disabled={!opt.isAvailable}
                           onClick={() => toggleTopping(opt.code)}
                           aria-pressed={active}
-                          className={`flex min-h-14 items-center justify-between gap-3 rounded-[12px] border p-3.5 text-left transition-colors ${
+                          className={`press-tactile flex min-h-16 items-center justify-between gap-3 border p-4 text-left ${
                             active
-                              ? "border-[#1B4D3E] bg-[#E4EFE9]"
-                              : "border-[#D8DDD6] bg-[#F7F8F6] hover:bg-[#EEF1EC]"
-                          } disabled:opacity-50`}
+                              ? "border-[#1B4D3E] bg-[#DDE9E2]"
+                              : "border-[#CFC8BA] bg-[#FAF8F4] hover:bg-[#E3DDD2]/55"
+                          } disabled:opacity-45`}
                         >
                           <div>
-                            <span className="block text-sm font-semibold text-[#141715]">
+                            <span className="block text-sm font-semibold text-[#181A17]">
                               {opt.name}
                             </span>
-                            <span className="block text-xs text-[#4B534D]">
+                            <span className="block text-xs text-[#4B4F48]">
                               {!opt.isAvailable ? "Stok habis" : opt.subtitle}
                             </span>
                           </div>
-                          <span className="shrink-0 tabular-nums text-xs font-semibold text-[#1B4D3E]">
+                          <span className="font-mono-spec shrink-0 text-xs font-medium text-[#1B4D3E]">
                             +{formatRupiah(opt.priceDelta)}
                           </span>
                         </button>
@@ -525,23 +539,25 @@ export function BowlBuilderClient({
                     })}
                   </div>
                 </div>
-              </div>
+              </>
             ) : null}
 
-            <div className="mt-6 flex items-center justify-between border-t border-[#EEF1EC] pt-4">
+            <div className="flex items-center justify-between border-t border-[#CFC8BA] pt-5">
               <button
                 type="button"
                 disabled={activeStep === 0}
                 onClick={() => setActiveStep((s) => Math.max(0, s - 1))}
-                className="min-h-11 rounded-[10px] border border-[#D8DDD6] bg-white px-4 text-xs font-semibold text-[#141715] hover:bg-[#EEF1EC] disabled:opacity-40"
+                className="press-tactile min-h-11 rounded-[6px] border border-[#CFC8BA] bg-[#FAF8F4] px-4 text-xs font-semibold text-[#181A17] hover:bg-[#E3DDD2] disabled:opacity-40"
               >
                 Langkah Sebelumnya
               </button>
               {activeStep < STEPS.length - 1 ? (
                 <button
                   type="button"
-                  onClick={() => setActiveStep((s) => Math.min(STEPS.length - 1, s + 1))}
-                  className="min-h-11 rounded-[10px] bg-[#141715] px-4 text-xs font-semibold text-white hover:bg-[#2A302C]"
+                  onClick={() =>
+                    setActiveStep((s) => Math.min(STEPS.length - 1, s + 1))
+                  }
+                  className="press-tactile min-h-11 rounded-[6px] bg-[#181A17] px-5 text-xs font-semibold text-[#EFEBE3] hover:bg-[#1B4D3E]"
                 >
                   Langkah Berikutnya
                 </button>
@@ -550,7 +566,7 @@ export function BowlBuilderClient({
                   type="button"
                   disabled={hasUnavailableSelected}
                   onClick={handleAddToCart}
-                  className="min-h-11 rounded-[10px] bg-[#1B4D3E] px-5 text-xs font-semibold text-white hover:bg-[#143B2F] disabled:opacity-50"
+                  className="press-tactile min-h-11 rounded-[6px] bg-[#1B4D3E] px-5 text-xs font-semibold text-white hover:bg-[#13392D] disabled:opacity-50"
                 >
                   Selesai &amp; Masuk Keranjang
                 </button>
@@ -560,13 +576,13 @@ export function BowlBuilderClient({
         </section>
       </div>
 
-      {/* Sticky Mobile Action Bar */}
-      <div className="safe-bottom-bar fixed inset-x-0 bottom-0 z-30 border-t border-[#D8DDD6] bg-[#F7F8F6] px-4 pt-3 shadow-[0_-8px_24px_rgba(20,23,21,0.08)] lg:hidden">
+      {/* Sticky Mobile Frosted Bar */}
+      <div className="floating-glass-bar safe-bottom-bar fixed inset-x-0 bottom-0 z-30 px-5 pt-3 lg:hidden">
         <div className="mx-auto flex max-w-2xl items-center gap-2.5">
           <button
             type="button"
             onClick={handleSaveCard}
-            className="min-h-12 rounded-[10px] border border-[#D8DDD6] bg-white px-3.5 text-xs font-semibold text-[#141715]"
+            className="press-tactile min-h-12 rounded-[6px] border border-[#EFEBE3]/30 bg-transparent px-3.5 text-xs font-semibold text-[#EFEBE3]"
           >
             Simpan
           </button>
@@ -574,10 +590,12 @@ export function BowlBuilderClient({
             type="button"
             disabled={hasUnavailableSelected}
             onClick={handleAddToCart}
-            className="flex min-h-12 flex-1 items-center justify-between rounded-[10px] bg-[#1B4D3E] px-4 text-sm font-semibold text-white disabled:opacity-50"
+            className="press-tactile flex min-h-12 flex-1 items-center justify-between rounded-[6px] bg-[#EFEBE3] px-4 text-sm font-semibold text-[#16211C] disabled:opacity-50"
           >
             <span>Masukkan Keranjang</span>
-            <span className="tabular-nums">{formatRupiah(totalPrice)}</span>
+            <span className="font-mono-spec text-[#8B4519]">
+              {formatRupiah(totalPrice)}
+            </span>
           </button>
         </div>
       </div>
@@ -600,9 +618,11 @@ function PhotoEtalaseGrid({
 }) {
   return (
     <div>
-      <h2 className="font-display text-lg font-semibold text-[#141715]">{title}</h2>
-      <p className="mt-0.5 text-xs text-[#4B534D]">{hint}</p>
-      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <h2 className="font-display text-xl font-medium text-[#181A17]">
+        {title}
+      </h2>
+      <p className="mt-1 text-sm text-[#4B4F48]">{hint}</p>
+      <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         {options.map((opt) => {
           const active = selectedCode === opt.code;
           const imgPath =
@@ -616,41 +636,47 @@ function PhotoEtalaseGrid({
               type="button"
               disabled={!opt.isAvailable}
               onClick={() => onSelect(opt.code)}
-              className={`flex min-h-20 items-center gap-3 rounded-[14px] border p-3 text-left transition-colors ${
+              className={`photo-zoom-frame press-tactile flex min-h-24 items-stretch overflow-hidden border text-left ${
                 active
-                  ? "border-[#1B4D3E] bg-[#E4EFE9]"
-                  : "border-[#D8DDD6] bg-[#F7F8F6] hover:bg-[#EEF1EC]"
-              } disabled:opacity-50`}
+                  ? "border-[#1B4D3E] bg-[#DDE9E2]"
+                  : "border-[#CFC8BA] bg-[#FAF8F4] hover:border-[#181A17]/40 hover:bg-[#E3DDD2]/55"
+              } disabled:opacity-45`}
             >
               {imgPath ? (
-                <img
-                  src={imgPath}
-                  alt={opt.name}
-                  width={64}
-                  height={64}
-                  loading="lazy"
-                  className="h-16 w-16 shrink-0 rounded-[10px] border border-[#D8DDD6] object-cover"
-                />
+                <div className="w-24 shrink-0 overflow-hidden bg-[#E3DDD2]">
+                  <img
+                    src={imgPath}
+                    alt={opt.name}
+                    width={96}
+                    height={96}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
               ) : (
-                <span
+                <div
                   aria-hidden="true"
-                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[10px] border border-dashed border-[#C7CFC6] bg-white text-[11px] font-semibold text-[#4B534D]"
+                  className="flex w-20 shrink-0 items-center justify-center border-r border-dashed border-[#CFC8BA] bg-[#EFEBE3] font-mono-spec text-[11px] font-medium text-[#4B4F48]"
                 >
-                  Polos
-                </span>
+                  POLOS
+                </div>
               )}
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-sm font-semibold leading-snug text-[#141715]">
-                    {opt.name}
-                  </span>
-                  <span className="shrink-0 tabular-nums text-xs font-semibold text-[#8C5225]">
-                    {opt.priceDelta > 0 ? `+${formatRupiah(opt.priceDelta)}` : "Termasuk"}
+              <div className="flex min-w-0 flex-1 flex-col justify-between p-3.5">
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-sm font-semibold leading-snug text-[#181A17]">
+                      {opt.name}
+                    </span>
+                    <span className="font-mono-spec shrink-0 text-xs font-medium text-[#8B4519]">
+                      {opt.priceDelta > 0
+                        ? `+${formatRupiah(opt.priceDelta)}`
+                        : "Termasuk"}
+                    </span>
+                  </div>
+                  <span className="mt-1 line-clamp-2 block text-xs leading-relaxed text-[#4B4F48]">
+                    {!opt.isAvailable ? "Stok habis dari dapur" : opt.subtitle}
                   </span>
                 </div>
-                <span className="mt-0.5 line-clamp-2 block text-xs text-[#4B534D]">
-                  {!opt.isAvailable ? "Stok habis dari dapur" : opt.subtitle}
-                </span>
               </div>
             </button>
           );

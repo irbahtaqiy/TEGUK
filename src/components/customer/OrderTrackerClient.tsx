@@ -233,27 +233,27 @@ export function OrderTrackerClient({
 
       {/* Commercial QRIS Payment Card */}
       {order.paymentStatus === "PENDING_PAYMENT" ? (
-        <section className="rounded-[16px] border border-[#D8DDD6] bg-white p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF1EC] pb-4">
+        <section className="border border-[#CFC8BA] bg-[#FAF8F4] p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#CFC8BA] pb-4">
             <div>
-              <h2 className="font-display text-xl font-semibold text-[#141715]">
+              <h2 className="font-display text-xl font-medium text-[#181A17]">
                 Pembayaran QRIS TEGUK
               </h2>
-              <p className="mt-0.5 text-xs text-[#4B534D]">
+              <p className="mt-0.5 text-xs text-[#4B4F48]">
                 Pindai atau simpan gambar QRIS lalu bayar melalui aplikasi bank atau e-wallet.
               </p>
             </div>
             {countdown ? (
-              <span className="rounded-full bg-[#FCEAE8] px-3 py-1 tabular-nums text-xs font-semibold text-[#B42318]">
+              <span className="font-mono-spec bg-[#FAE6E4] px-3 py-1 text-xs font-medium text-[#A61E14]">
                 Batas bayar {countdown}
               </span>
             ) : null}
           </div>
 
           <div className="mt-5 flex flex-col items-center gap-6 sm:flex-row sm:items-start">
-            <div className="flex flex-col items-center rounded-[14px] border border-[#D8DDD6] bg-[#F7F8F6] p-4">
-              <span className="text-[11px] font-bold tracking-[0.14em] text-[#141715]">
-                QRIS · TEGUK KOPI &amp; WARUNG
+            <div className="dark-surface flex flex-col items-center bg-[#162922] p-4 text-[#EFEBE3]">
+              <span className="font-mono-spec text-[11px] font-medium tracking-[0.14em] text-[#E8B87E]">
+                QRIS / TEGUK KOPI &amp; WARUNG
               </span>
               {order.qrisDataUrl ? (
                 <img
@@ -261,25 +261,25 @@ export function OrderTrackerClient({
                   alt={`Kode QRIS untuk pesanan ${order.orderNumber}`}
                   width={220}
                   height={220}
-                  className="mt-2 h-52 w-52 rounded-[10px] bg-white p-2"
+                  className="mt-2.5 h-52 w-52 bg-white p-2.5"
                 />
               ) : null}
-              <p className="mt-2.5 tabular-nums text-lg font-semibold text-[#141715]">
+              <p className="font-mono-spec mt-3 text-lg font-medium text-[#EFEBE3]">
                 {formatRupiah(order.grandTotal)}
               </p>
             </div>
 
             <div className="flex-1 space-y-4">
-              <div className="space-y-2 text-sm leading-relaxed text-[#4B534D]">
+              <div className="space-y-2.5 text-sm leading-relaxed text-[#4B4F48]">
                 <p>
                   Pesanan otomatis diteruskan ke Barista dan Dapur Warung begitu pembayaran
                   diterima.
                 </p>
-                <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold text-[#4B534D]">
+                <div className="flex flex-wrap gap-1.5 font-mono-spec text-[11px] text-[#181A17]">
                   {["GoPay", "OVO", "DANA", "ShopeePay", "BCA", "Mandiri", "BRI"].map((w) => (
                     <span
                       key={w}
-                      className="rounded-md border border-[#D8DDD6] bg-[#F7F8F6] px-2 py-0.5"
+                      className="border border-[#CFC8BA] bg-[#EFEBE3] px-2.5 py-0.5"
                     >
                       {w}
                     </span>
@@ -291,26 +291,26 @@ export function OrderTrackerClient({
                 <button
                   type="button"
                   onClick={handleDownloadQris}
-                  className="min-h-11 rounded-[10px] bg-[#141715] px-4 text-xs font-semibold text-white hover:bg-[#2A302C]"
+                  className="press-tactile min-h-11 rounded-[6px] bg-[#181A17] px-4 text-xs font-semibold text-[#EFEBE3] hover:bg-[#1B4D3E]"
                 >
                   Simpan Gambar QRIS
                 </button>
                 <button
                   type="button"
                   onClick={fetchOrder}
-                  className="min-h-11 rounded-[10px] border border-[#D8DDD6] bg-white px-4 text-xs font-semibold text-[#141715] hover:bg-[#EEF1EC]"
+                  className="press-tactile min-h-11 rounded-[6px] border border-[#CFC8BA] bg-[#EFEBE3] px-4 text-xs font-semibold text-[#181A17] hover:bg-[#E3DDD2]"
                 >
                   Periksa Status Bayar
                 </button>
               </div>
 
               {order.paymentProvider === "MOCK_QRIS" ? (
-                <div className="border-t border-[#EEF1EC] pt-3">
+                <div className="border-t border-[#CFC8BA] pt-3">
                   <button
                     type="button"
                     disabled={settling}
                     onClick={handleConfirmPayment}
-                    className="min-h-11 w-full rounded-[10px] bg-[#1B4D3E] px-4 text-xs font-semibold text-white hover:bg-[#143B2F] disabled:opacity-60"
+                    className="press-tactile min-h-11 w-full rounded-[6px] bg-[#1B4D3E] px-4 text-xs font-semibold text-white hover:bg-[#13392D] disabled:opacity-60"
                   >
                     {settling ? "Memverifikasi pembayaran..." : "Saya Sudah Membayar QRIS"}
                   </button>
@@ -388,33 +388,33 @@ export function OrderTrackerClient({
       ) : null}
 
       {/* Digital Receipt */}
-      <section className="rounded-[16px] border border-[#D8DDD6] bg-white p-5">
-        <div className="flex items-center justify-between gap-2 border-b border-[#EEF1EC] pb-3">
-          <h2 className="font-display text-lg font-semibold text-[#141715]">
+      <section className="border border-[#CFC8BA] bg-[#FAF8F4] p-5">
+        <div className="flex items-center justify-between gap-2 border-b border-[#CFC8BA] pb-3">
+          <h2 className="font-display text-lg font-medium text-[#181A17]">
             Struk Digital Pesanan
           </h2>
-          <span className="rounded-full bg-[#EEF1EC] px-2.5 py-0.5 text-xs font-semibold text-[#4B534D]">
+          <span className="font-mono-spec bg-[#E3DDD2] px-2.5 py-0.5 text-xs font-medium text-[#181A17]">
             {PAYMENT_STATUS_LABEL[order.paymentStatus]}
           </span>
         </div>
 
-        <ul className="mt-3 divide-y divide-[#EEF1EC]">
+        <ul className="mt-3 divide-y divide-[#CFC8BA]/70">
           {order.items.map((item) => (
             <li key={item.id} className="py-3">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-sm font-semibold text-[#141715]">
+                  <p className="text-sm font-semibold text-[#181A17]">
                     {item.quantity}x {item.title}
                   </p>
                   {item.instructions.length > 0 ? (
-                    <p className="mt-0.5 text-xs text-[#4B534D]">
+                    <p className="mt-0.5 text-xs text-[#4B4F48]">
                       {item.instructions
                         .map((ins) => `${ins.label}: ${ins.value}`)
                         .join(" · ")}
                     </p>
                   ) : null}
                 </div>
-                <p className="shrink-0 tabular-nums text-sm font-semibold text-[#141715]">
+                <p className="font-mono-spec shrink-0 text-sm font-medium text-[#181A17]">
                   {formatRupiah(item.unitPrice * item.quantity)}
                 </p>
               </div>
@@ -423,27 +423,27 @@ export function OrderTrackerClient({
         </ul>
 
         {order.notes ? (
-          <p className="mt-2 rounded-[10px] bg-[#F7F8F6] px-3 py-2 text-xs text-[#4B534D]">
+          <p className="mt-2 bg-[#EFEBE3] px-3 py-2 text-xs text-[#4B4F48]">
             Catatan meja: {order.notes}
           </p>
         ) : null}
 
-        <div className="mt-4 space-y-1.5 border-t border-[#D8DDD6] pt-3 text-sm">
-          <div className="flex justify-between text-[#4B534D]">
+        <div className="mt-4 space-y-1.5 border-t border-[#CFC8BA] pt-3 text-sm">
+          <div className="flex justify-between text-[#4B4F48]">
             <span>Subtotal</span>
-            <span className="tabular-nums">{formatRupiah(order.subtotal)}</span>
+            <span className="font-mono-spec">{formatRupiah(order.subtotal)}</span>
           </div>
-          <div className="flex justify-between text-[#4B534D]">
+          <div className="flex justify-between text-[#4B4F48]">
             <span>Biaya Layanan (5%)</span>
-            <span className="tabular-nums">{formatRupiah(order.serviceAmount)}</span>
+            <span className="font-mono-spec">{formatRupiah(order.serviceAmount)}</span>
           </div>
-          <div className="flex justify-between text-[#4B534D]">
+          <div className="flex justify-between text-[#4B4F48]">
             <span>PB1 Restoran (10%)</span>
-            <span className="tabular-nums">{formatRupiah(order.taxAmount)}</span>
+            <span className="font-mono-spec">{formatRupiah(order.taxAmount)}</span>
           </div>
-          <div className="flex justify-between pt-1.5 font-semibold text-[#141715]">
+          <div className="flex justify-between pt-1.5 font-semibold text-[#181A17]">
             <span>Total</span>
-            <span className="tabular-nums">{formatRupiah(order.grandTotal)}</span>
+            <span className="font-mono-spec">{formatRupiah(order.grandTotal)}</span>
           </div>
         </div>
       </section>
@@ -451,14 +451,14 @@ export function OrderTrackerClient({
       <div className="flex flex-col gap-3 sm:flex-row">
         <Link
           href={menuHref}
-          className="inline-flex min-h-12 flex-1 items-center justify-center rounded-[10px] bg-[#141715] px-4 text-sm font-semibold text-white hover:bg-[#2A302C]"
+          className="press-tactile inline-flex min-h-12 flex-1 items-center justify-center rounded-[6px] bg-[#181A17] px-4 text-sm font-semibold text-[#EFEBE3] hover:bg-[#1B4D3E]"
         >
           Pesan Lagi untuk {order.table.name}
         </Link>
         <button
           type="button"
           onClick={() => setServiceOpen(true)}
-          className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[10px] border border-[#D8DDD6] bg-white px-4 text-sm font-semibold text-[#141715] hover:bg-[#EEF1EC]"
+          className="press-tactile inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[6px] border border-[#CFC8BA] bg-[#FAF8F4] px-4 text-sm font-semibold text-[#181A17] hover:bg-[#E3DDD2]"
         >
           <BellServiceIcon className="h-4 w-4 text-[#1B4D3E]" />
           <span>Panggil Pelayan / Alat Makan</span>
@@ -487,10 +487,10 @@ function StationProgressCard({
   items: OrderDetailDTO["items"];
 }) {
   return (
-    <div className="rounded-[16px] border border-[#D8DDD6] bg-white p-4">
-      <div className="flex items-center gap-2 border-b border-[#EEF1EC] pb-3">
+    <div className="border border-[#CFC8BA] bg-[#FAF8F4] p-4">
+      <div className="flex items-center gap-2 border-b border-[#CFC8BA] pb-3">
         {icon}
-        <h3 className="font-display text-base font-semibold text-[#141715]">
+        <h3 className="font-display text-base font-medium text-[#181A17]">
           {title}
         </h3>
       </div>
@@ -501,16 +501,16 @@ function StationProgressCard({
           return (
             <li key={item.id} className="space-y-2">
               <div className="flex items-start justify-between gap-2">
-                <p className="text-sm font-semibold text-[#141715]">
+                <p className="text-sm font-semibold text-[#181A17]">
                   {item.quantity}x {item.title}
                 </p>
                 <span
-                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  className={`font-mono-spec shrink-0 px-2 py-0.5 text-[11px] font-medium ${
                     item.ticketStatus === "READY" || item.ticketStatus === "SERVED"
-                      ? "bg-[#E4EFE9] text-[#1B4D3E]"
+                      ? "bg-[#DDE9E2] text-[#1B4D3E]"
                       : item.ticketStatus === "PREPARING"
-                        ? "bg-[#F5EBE1] text-[#8C5225]"
-                        : "bg-[#EEF1EC] text-[#4B534D]"
+                        ? "bg-[#F3E6DA] text-[#8B4519]"
+                        : "bg-[#E3DDD2] text-[#4B4F48]"
                   }`}
                 >
                   {TICKET_STATUS_LABEL[item.ticketStatus]}
@@ -520,8 +520,8 @@ function StationProgressCard({
                 {STAGES.map((stage, idx) => (
                   <div
                     key={stage}
-                    className={`h-1.5 rounded-full ${
-                      idx <= currentIdx ? "bg-[#1B4D3E]" : "bg-[#EEF1EC]"
+                    className={`h-1.5 ${
+                      idx <= currentIdx ? "bg-[#1B4D3E]" : "bg-[#E3DDD2]"
                     }`}
                   />
                 ))}

@@ -8,11 +8,12 @@ interface CoffeeGlassCanvasProps {
   componentsByCode: Map<string, BuilderComponentDTO>;
   pourTrigger: number;
   stirTrigger: number;
+  onUserStir?: (stirred: boolean) => void;
 }
 
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace("#", "");
-  if (clean.length !== 6) return [120, 72, 42];
+  if (clean.length !== 6) return [110, 62, 34];
   return [
     parseInt(clean.slice(0, 2), 16),
     parseInt(clean.slice(2, 4), 16),
@@ -61,7 +62,11 @@ export function computeCoffeeTaste(
   }
 
   const milkPct = config.milkRatioPct ?? 60;
-  if (config.milk !== "milk_none" && config.milk !== "milk_tonic" && config.milk !== "milk_orange") {
+  if (
+    config.milk !== "milk_none" &&
+    config.milk !== "milk_tonic" &&
+    config.milk !== "milk_orange"
+  ) {
     const delta = (milkPct - 60) / 40;
     sums.body += delta * 12;
     sums.sweetness += delta * 8;
@@ -95,11 +100,18 @@ export function CoffeeGlassCanvas({
   componentsByCode,
   pourTrigger,
   stirTrigger,
+  onUserStir,
 }: CoffeeGlassCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pourProgressRef = useRef(0);
   const stirProgressRef = useRef(0);
   const blendAmountRef = useRef(config.stirred ? 1 : 0);
+  const sloshVelRef = useRef(0);
+  const sloshPosRef = useRef(0);
+  const dragSpoonXRef = useRef<number | null>(null);
+  const lastPointerXRef = useRef<number | null>(null);
+  const dragAccumRef = useRef(0);
+  const rafTriggerRef = useRef<() => void>(() => {});
 
   const vessel = componentsByCode.get(config.vessel);
   const bean = componentsByCode.get(config.bean);
@@ -124,12 +136,16 @@ export function CoffeeGlassCanvas({
   useEffect(() => {
     if (pourTrigger > 0) {
       pourProgressRef.current = 1;
+      sloshVelRef.current += 2.2;
+      rafTriggerRef.current();
     }
   }, [pourTrigger]);
 
   useEffect(() => {
     if (stirTrigger > 0) {
       stirProgressRef.current = 1;
+      sloshVelRef.current += 3.4;
+      rafTriggerRef.current();
     }
   }, [stirTrigger]);
 
@@ -144,161 +160,283 @@ export function CoffeeGlassCanvas({
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const W = 280;
-    const H = 310;
+    const W = 320;
+    const H = 350;
     canvas.width = W * dpr;
     canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const beanRgb = hexToRgb(bean?.visualHex || "#3C2014");
-    const milkRgb = hexToRgb(milk?.visualHex || "#F5EFE6");
-    const syrupRgb = hexToRgb(syrup?.visualHex || "#7C350D");
+    const beanRgb = hexToRgb(bean?.visualHex || "#3A1E12");
+    const milkRgb = hexToRgb(milk?.visualHex || "#F4ECE0");
+    const syrupRgb = hexToRgb(syrup?.visualHex || "#7E350D");
+
+    // Precomputed glass condensation droplets (deterministic positions)
+    const droplets = [
+      { x: -46, y: 42, r: 2.1 },
+      { x: -38, y: 74, r: 1.5 },
+      { x: -49, y: 112, r: 2.4 },
+      { x: -32, y: 138, r: 1.4 },
+      { x: 42, y: 54, r: 1.8 },
+      { x: 48, y: 92, r: 2.3 },
+      { x: 35, y: 124, r: 1.6 },
+      { x: 44, y: 148, r: 1.9 },
+      { x: -16, y: 88, r: 1.3 },
+      { x: 18, y: 66, r: 1.5 },
+    ];
 
     let rafId = 0;
+    let running = false;
     let startTime = performance.now();
 
     const drawFrame = (now: number) => {
       const elapsed = (now - startTime) / 1000;
       const targetBlend = config.stirred ? 1 : 0;
-      blendAmountRef.current += (targetBlend - blendAmountRef.current) * (prefersReduced ? 1 : 0.14);
+
+      if (dragSpoonXRef.current === null) {
+        blendAmountRef.current +=
+          (targetBlend - blendAmountRef.current) * (prefersReduced ? 1 : 0.11);
+      }
 
       if (pourProgressRef.current > 0) {
-        pourProgressRef.current = Math.max(0, pourProgressRef.current - (prefersReduced ? 1 : 0.032));
+        pourProgressRef.current = Math.max(
+          0,
+          pourProgressRef.current - (prefersReduced ? 1 : 0.024)
+        );
       }
       if (stirProgressRef.current > 0) {
-        stirProgressRef.current = Math.max(0, stirProgressRef.current - (prefersReduced ? 1 : 0.025));
+        stirProgressRef.current = Math.max(
+          0,
+          stirProgressRef.current - (prefersReduced ? 1 : 0.02)
+        );
       }
+
+      // Critically-damped wave slosh physics
+      const springForce = -0.14 * sloshPosRef.current;
+      sloshVelRef.current = (sloshVelRef.current + springForce) * 0.88;
+      sloshPosRef.current += sloshVelRef.current;
 
       const blend = blendAmountRef.current;
       const pour = pourProgressRef.current;
       const stir = stirProgressRef.current;
+      const slosh = prefersReduced ? 0 : sloshPosRef.current;
 
       ctx.clearRect(0, 0, W, H);
 
-      // Subtle architectural concrete coaster shadow
+      // Subtle architectural overhead pendant spotlight on dark bar stage
+      const spot = ctx.createRadialGradient(W / 2, 185, 24, W / 2, 195, 165);
+      spot.addColorStop(0, "rgba(232, 184, 126, 0.17)");
+      spot.addColorStop(0.55, "rgba(232, 184, 126, 0.05)");
+      spot.addColorStop(1, "rgba(20, 26, 23, 0)");
+      ctx.fillStyle = spot;
+      ctx.fillRect(0, 0, W, H);
+
+      // Dark teak counter horizon plane
       ctx.save();
+      const tableGrad = ctx.createLinearGradient(0, 304, 0, H);
+      tableGrad.addColorStop(0, "rgba(232, 184, 126, 0.08)");
+      tableGrad.addColorStop(1, "rgba(0, 0, 0, 0.35)");
+      ctx.fillStyle = tableGrad;
+      ctx.fillRect(18, 306, W - 36, H - 306);
+
+      ctx.strokeStyle = "rgba(239, 235, 227, 0.14)";
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.ellipse(W / 2, 286, isLarge ? 72 : 64, 11, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(20, 23, 21, 0.12)";
+      ctx.moveTo(22, 306);
+      ctx.lineTo(W - 22, 306);
+      ctx.stroke();
+
+      // Contact shadow + warm glass refraction pool on counter
+      ctx.beginPath();
+      ctx.ellipse(W / 2, 315, isLarge ? 78 : 68, 12, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.56)";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(W / 2, 316, isLarge ? 48 : 40, 6, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(232, 184, 126, 0.14)";
       ctx.fill();
       ctx.restore();
 
-      // Overhead espresso spout when pouring
+      // Machined brass & steel portafilter spout during extraction pour
       if (pour > 0.02) {
         ctx.save();
-        ctx.fillStyle = "#1F2421";
-        ctx.beginPath();
-        ctx.roundRect(W / 2 - 22, 6, 44, 16, 4);
-        ctx.fill();
-        ctx.fillStyle = "#4B534D";
-        ctx.fillRect(W / 2 - 4, 22, 8, 9);
+        const dropOffset = Math.sin(Math.min(1, pour * 3) * Math.PI * 0.5) * 4;
+        const py = 10 + dropOffset;
 
-        // Animated pouring stream
-        const streamAlpha = Math.min(1, pour * 2.2);
-        const streamGrad = ctx.createLinearGradient(0, 30, 0, 155);
-        streamGrad.addColorStop(0, `rgba(${beanRgb[0]}, ${beanRgb[1]}, ${beanRgb[2]}, ${streamAlpha})`);
-        streamGrad.addColorStop(1, `rgba(184, 118, 54, ${streamAlpha})`);
+        // Group head metal collar
+        const metalGrad = ctx.createLinearGradient(W / 2 - 36, 0, W / 2 + 36, 0);
+        metalGrad.addColorStop(0, "#2B312E");
+        metalGrad.addColorStop(0.45, "#78827C");
+        metalGrad.addColorStop(0.65, "#424A46");
+        metalGrad.addColorStop(1, "#1D221F");
+        ctx.fillStyle = metalGrad;
+        ctx.beginPath();
+        ctx.roundRect(W / 2 - 34, py, 68, 18, 5);
+        ctx.fill();
+
+        // Brass dual-spout tip
+        ctx.fillStyle = "#C6955C";
+        ctx.beginPath();
+        ctx.roundRect(W / 2 - 9, py + 18, 18, 11, 3);
+        ctx.fill();
+
+        // Tiger-striped golden espresso extraction stream
+        const streamAlpha = Math.min(1, pour * 2.4);
+        const streamGrad = ctx.createLinearGradient(0, py + 28, 0, 170);
+        streamGrad.addColorStop(0, `rgba(218, 152, 74, ${streamAlpha})`);
+        streamGrad.addColorStop(0.35, `rgba(${beanRgb[0] + 45}, ${beanRgb[1] + 24}, ${beanRgb[2] + 10}, ${streamAlpha})`);
+        streamGrad.addColorStop(1, `rgba(${beanRgb[0]}, ${beanRgb[1]}, ${beanRgb[2]}, ${streamAlpha * 0.92})`);
         ctx.strokeStyle = streamGrad;
-        ctx.lineWidth = 4.5 + Math.sin(elapsed * 24) * 0.8;
+        ctx.lineWidth = 4.2 + Math.sin(elapsed * 26) * 0.7;
         ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.moveTo(W / 2, 31);
+        ctx.moveTo(W / 2, py + 28);
         ctx.quadraticCurveTo(
-          W / 2 + Math.sin(elapsed * 18) * 2.5,
-          90,
+          W / 2 + Math.sin(elapsed * 20) * 2.4,
+          104,
           W / 2,
-          145
+          164
         );
+        ctx.stroke();
+
+        // Thin bright crema highlight inside stream
+        ctx.strokeStyle = `rgba(248, 212, 152, ${streamAlpha * 0.55})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - 1, py + 30);
+        ctx.lineTo(W / 2 - 1, 154);
         ctx.stroke();
         ctx.restore();
       }
 
-      const glassBottom = 278;
-      const glassH = isHot ? (isLarge ? 142 : 126) : isLarge ? 198 : 178;
+      const glassBottom = 307;
+      const glassH = isHot ? (isLarge ? 162 : 144) : isLarge ? 222 : 200;
       const glassTop = glassBottom - glassH;
-      const topHalfW = isHot ? (isLarge ? 64 : 58) : isLarge ? 66 : 60;
-      const botHalfW = isHot ? (isLarge ? 50 : 45) : isLarge ? 50 : 45;
+      const topHalfW = isHot ? (isLarge ? 74 : 66) : isLarge ? 74 : 67;
+      const botHalfW = isHot ? (isLarge ? 56 : 50) : isLarge ? 55 : 49;
 
-      // Ceramic mug handle if HOT
+      // Ceramic mug handle for hot stoneware
       if (isHot) {
         ctx.save();
-        ctx.strokeStyle = "#D6DBD4";
-        ctx.lineWidth = 13;
+        ctx.strokeStyle = "#DED8CC";
+        ctx.lineWidth = 15;
         ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.moveTo(W / 2 + topHalfW - 4, glassTop + 26);
+        ctx.moveTo(W / 2 + topHalfW - 4, glassTop + 30);
         ctx.bezierCurveTo(
-          W / 2 + topHalfW + 34,
-          glassTop + 26,
-          W / 2 + topHalfW + 32,
-          glassTop + 88,
+          W / 2 + topHalfW + 38,
+          glassTop + 30,
+          W / 2 + topHalfW + 36,
+          glassTop + 102,
           W / 2 + botHalfW + 6,
-          glassTop + 88
+          glassTop + 102
         );
         ctx.stroke();
-        ctx.strokeStyle = "rgba(20,23,21,0.18)";
+        ctx.strokeStyle = "rgba(24, 26, 23, 0.22)";
         ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.restore();
       }
 
-      const traceGlassPath = () => {
+      const traceOuterGlass = () => {
         ctx.beginPath();
         ctx.moveTo(W / 2 - topHalfW, glassTop);
         ctx.lineTo(W / 2 + topHalfW, glassTop);
         if (isHot) {
-          ctx.lineTo(W / 2 + botHalfW + 4, glassBottom - 26);
+          ctx.lineTo(W / 2 + botHalfW + 5, glassBottom - 30);
           ctx.quadraticCurveTo(W / 2 + botHalfW, glassBottom, W / 2, glassBottom);
-          ctx.quadraticCurveTo(W / 2 - botHalfW, glassBottom, W / 2 - botHalfW - 4, glassBottom - 26);
+          ctx.quadraticCurveTo(W / 2 - botHalfW, glassBottom, W / 2 - botHalfW - 5, glassBottom - 30);
         } else {
-          ctx.lineTo(W / 2 + botHalfW, glassBottom - 10);
-          ctx.quadraticCurveTo(W / 2 + botHalfW - 1, glassBottom, W / 2 + botHalfW - 12, glassBottom);
-          ctx.lineTo(W / 2 - botHalfW + 12, glassBottom);
-          ctx.quadraticCurveTo(W / 2 - botHalfW + 1, glassBottom, W / 2 - botHalfW, glassBottom - 10);
+          ctx.lineTo(W / 2 + botHalfW, glassBottom - 14);
+          ctx.quadraticCurveTo(W / 2 + botHalfW, glassBottom, W / 2 + botHalfW - 14, glassBottom);
+          ctx.lineTo(W / 2 - botHalfW + 14, glassBottom);
+          ctx.quadraticCurveTo(W / 2 - botHalfW, glassBottom, W / 2 - botHalfW, glassBottom - 14);
         }
         ctx.closePath();
       };
 
-      // Glass outer base fill
+      const traceInnerGlass = () => {
+        const inset = isHot ? 3 : 6;
+        const botInset = isHot ? 4 : 12;
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - topHalfW + inset, glassTop + 4);
+        ctx.lineTo(W / 2 + topHalfW - inset, glassTop + 4);
+        if (isHot) {
+          ctx.lineTo(W / 2 + botHalfW + 2, glassBottom - 30);
+          ctx.quadraticCurveTo(W / 2 + botHalfW - 2, glassBottom - botInset, W / 2, glassBottom - botInset);
+          ctx.quadraticCurveTo(W / 2 - botHalfW + 2, glassBottom - botInset, W / 2 - botHalfW - 2, glassBottom - 30);
+        } else {
+          ctx.lineTo(W / 2 + botHalfW - inset, glassBottom - botInset - 8);
+          ctx.quadraticCurveTo(W / 2 + botHalfW - inset, glassBottom - botInset, W / 2 + botHalfW - inset - 10, glassBottom - botInset);
+          ctx.lineTo(W / 2 - botHalfW + inset + 10, glassBottom - botInset);
+          ctx.quadraticCurveTo(W / 2 - botHalfW + inset, glassBottom - botInset, W / 2 - botHalfW + inset, glassBottom - botInset - 8);
+        }
+        ctx.closePath();
+      };
+
+      // Draw outer glass/stoneware shell
       ctx.save();
-      traceGlassPath();
-      ctx.fillStyle = isHot ? "#ECEFE9" : "rgba(255, 255, 255, 0.72)";
+      traceOuterGlass();
+      if (isHot) {
+        const mugGrad = ctx.createLinearGradient(W / 2 - topHalfW, 0, W / 2 + topHalfW, 0);
+        mugGrad.addColorStop(0, "#D8D1C4");
+        mugGrad.addColorStop(0.28, "#F2ECE1");
+        mugGrad.addColorStop(0.75, "#E4DDD0");
+        mugGrad.addColorStop(1, "#C2BAAC");
+        ctx.fillStyle = mugGrad;
+      } else {
+        const glassShell = ctx.createLinearGradient(W / 2 - topHalfW, 0, W / 2 + topHalfW, 0);
+        glassShell.addColorStop(0, "rgba(255, 255, 255, 0.24)");
+        glassShell.addColorStop(0.16, "rgba(255, 255, 255, 0.08)");
+        glassShell.addColorStop(0.84, "rgba(255, 255, 255, 0.06)");
+        glassShell.addColorStop(1, "rgba(255, 255, 255, 0.2)");
+        ctx.fillStyle = glassShell;
+      }
       ctx.fill();
+      ctx.restore();
+
+      // Clip inside thick borosilicate inner chamber for liquid layers
+      ctx.save();
+      traceInnerGlass();
       ctx.clip();
 
-      const liquidTop = glassTop + (isHot ? 18 : 24);
-      const liquidH = glassBottom - 6 - liquidTop;
+      const liquidTop = glassTop + (isHot ? 18 : 26);
+      const liquidBottom = glassBottom - (isHot ? 5 : 12);
+      const liquidH = liquidBottom - liquidTop;
 
-      // Compute rich layered vs stirred mixed color
-      const espressoRatio = Math.min(0.6, 0.16 + shots * 0.12);
+      const espressoRatio = Math.min(0.58, 0.16 + shots * 0.12);
       const milkWeight = isBlack
         ? 0
         : isSparkling || isCitrus
-          ? 0.25
-          : Math.max(0.2, Math.min(0.84, (milkPct / 100) * (1 - espressoRatio * 0.45)));
+          ? 0.26
+          : Math.max(0.22, Math.min(0.84, (milkPct / 100) * (1 - espressoRatio * 0.42)));
 
       const stirredColor = isBlack
-        ? mixRgb(beanRgb, [45, 22, 11], 0.2)
+        ? mixRgb(beanRgb, [36, 17, 9], 0.25)
         : mixRgb(beanRgb, milkRgb, milkWeight);
 
       const unmixedMilkColor = isBlack
-        ? mixRgb(beanRgb, [45, 22, 11], 0.25)
+        ? mixRgb(beanRgb, [36, 17, 9], 0.25)
         : isSparkling
-          ? "rgb(224, 240, 242)"
+          ? "rgb(220, 238, 240)"
           : isCitrus
-            ? "rgb(245, 166, 38)"
-            : mixRgb(milkRgb, beanRgb, 0.08 + blend * 0.36);
+            ? "rgb(240, 152, 32)"
+            : mixRgb(milkRgb, beanRgb, 0.06 + blend * 0.34);
 
-      const syrupBandH = hasSyrup ? Math.round((sweetPct / 100) * 34 + 8) : 0;
+      const syrupBandH = hasSyrup ? Math.round((sweetPct / 100) * 38 + 10) : 0;
       const espressoBandH = Math.round(liquidH * espressoRatio);
-      const waveAmp = pour > 0.05 || stir > 0.05 ? 3.2 : 0.8;
+      const waveAmp =
+        Math.min(7.5, Math.abs(slosh) * 1.4) +
+        (pour > 0.04 || stir > 0.04 ? 2.6 : 0.4);
 
-      // Main milk / mixer body
-      const bodyGrad = ctx.createLinearGradient(0, liquidTop, 0, glassBottom);
-      if (blend > 0.65) {
+      // Main liquid body with cylindrical depth shading (darker at edges, luminous core)
+      const bodyGrad = ctx.createLinearGradient(0, liquidTop, 0, liquidBottom);
+      if (blend > 0.62) {
         bodyGrad.addColorStop(0, mixRgb(beanRgb, milkRgb, Math.max(0.18, milkWeight - 0.12)));
         bodyGrad.addColorStop(0.55, stirredColor);
-        bodyGrad.addColorStop(1, hasSyrup ? mixRgb(syrupRgb, hexToRgb("#A97448"), 0.5) : stirredColor);
+        bodyGrad.addColorStop(
+          1,
+          hasSyrup ? mixRgb(syrupRgb, hexToRgb("#A3693B"), 0.5) : stirredColor
+        );
       } else {
         bodyGrad.addColorStop(0, unmixedMilkColor);
         bodyGrad.addColorStop(1, unmixedMilkColor);
@@ -307,8 +445,9 @@ export function CoffeeGlassCanvas({
       ctx.fillStyle = bodyGrad;
       ctx.beginPath();
       ctx.moveTo(W / 2 - topHalfW - 8, liquidTop);
-      for (let x = W / 2 - topHalfW - 8; x <= W / 2 + topHalfW + 8; x += 12) {
-        const y = liquidTop + Math.sin(x * 0.06 + elapsed * 4.5) * waveAmp;
+      for (let x = W / 2 - topHalfW - 8; x <= W / 2 + topHalfW + 8; x += 8) {
+        const tilt = ((x - W / 2) / topHalfW) * slosh * 2.2;
+        const y = liquidTop + tilt + Math.sin(x * 0.055 + elapsed * 5.2) * waveAmp;
         ctx.lineTo(x, y);
       }
       ctx.lineTo(W / 2 + topHalfW + 8, glassBottom + 10);
@@ -316,206 +455,283 @@ export function CoffeeGlassCanvas({
       ctx.closePath();
       ctx.fill();
 
-      // Top espresso float + marbling ribbons when unmixed
-      if (!isBlack && blend < 0.95) {
+      // Top espresso float + organic swirling marbling plumes
+      if (!isBlack && blend < 0.96) {
         const layerAlpha = 1 - blend * 0.92;
-        const espGrad = ctx.createLinearGradient(0, liquidTop, 0, liquidTop + espressoBandH + 22);
+        const espGrad = ctx.createLinearGradient(0, liquidTop - 4, 0, liquidTop + espressoBandH + 28);
         espGrad.addColorStop(0, `rgba(${beanRgb[0]}, ${beanRgb[1]}, ${beanRgb[2]}, ${layerAlpha})`);
-        espGrad.addColorStop(0.65, `rgba(${beanRgb[0] + 35}, ${beanRgb[1] + 22}, ${beanRgb[2] + 12}, ${layerAlpha * 0.85})`);
-        espGrad.addColorStop(1, `rgba(${beanRgb[0] + 60}, ${beanRgb[1] + 40}, ${beanRgb[2] + 20}, 0)`);
+        espGrad.addColorStop(
+          0.6,
+          `rgba(${Math.min(255, beanRgb[0] + 42)}, ${Math.min(255, beanRgb[1] + 24)}, ${Math.min(255, beanRgb[2] + 12)}, ${layerAlpha * 0.88})`
+        );
+        espGrad.addColorStop(1, `rgba(${Math.min(255, beanRgb[0] + 70)}, ${Math.min(255, beanRgb[1] + 45)}, ${Math.min(255, beanRgb[2] + 22)}, 0)`);
 
         ctx.fillStyle = espGrad;
-        ctx.fillRect(W / 2 - topHalfW - 6, liquidTop - 2, topHalfW * 2 + 12, espressoBandH + 24);
+        ctx.fillRect(W / 2 - topHalfW - 6, liquidTop - 8, topHalfW * 2 + 12, espressoBandH + 34);
 
-        // Organic marbling ribbons descending into milk
+        // Crema ribbons cascading through milk
         ctx.save();
-        ctx.globalAlpha = layerAlpha * 0.55;
-        ctx.strokeStyle = `rgb(${beanRgb[0] + 24}, ${beanRgb[1] + 14}, ${beanRgb[2] + 8})`;
-        ctx.lineWidth = 5;
+        ctx.globalAlpha = layerAlpha * 0.62;
+        ctx.strokeStyle = `rgb(${Math.min(255, beanRgb[0] + 34)}, ${Math.min(255, beanRgb[1] + 18)}, ${Math.min(255, beanRgb[2] + 8)})`;
         ctx.lineCap = "round";
-        for (let s = -1; s <= 1; s++) {
-          const sx = W / 2 + s * 24;
-          const sway = Math.sin(elapsed * 2 + s * 2) * (pour > 0 ? 7 : 2.5);
+        for (let s = -2; s <= 2; s++) {
+          const sx = W / 2 + s * 19;
+          const sway = Math.sin(elapsed * 2.4 + s * 1.7) * (pour > 0 ? 8 : 3.2) + slosh * 2.4;
+          ctx.lineWidth = s === 0 ? 6 : 4;
           ctx.beginPath();
-          ctx.moveTo(sx, liquidTop + espressoBandH * 0.6);
+          ctx.moveTo(sx, liquidTop + espressoBandH * 0.45);
           ctx.bezierCurveTo(
             sx + sway,
             liquidTop + espressoBandH + 18,
             sx - sway,
-            liquidTop + espressoBandH + 34,
-            sx + s * 4,
-            liquidTop + espressoBandH + 46
+            liquidTop + espressoBandH + 38,
+            sx + s * 3 + slosh * 1.5,
+            liquidTop + espressoBandH + 54
           );
           ctx.stroke();
         }
         ctx.restore();
       }
 
-      // Dense bottom syrup / gula aren / madu / durian / pandan layer
-      if (hasSyrup && syrupBandH > 0 && blend < 0.92) {
+      // Rich bottom gula aren / madu / pandan / durian layer
+      if (hasSyrup && syrupBandH > 0 && blend < 0.94) {
         const sAlpha = 1 - blend * 0.88;
-        const sTop = glassBottom - 6 - syrupBandH;
-        const sGrad = ctx.createLinearGradient(0, sTop - 10, 0, glassBottom);
+        const sTop = liquidBottom - syrupBandH;
+        const sGrad = ctx.createLinearGradient(0, sTop - 12, 0, liquidBottom);
         sGrad.addColorStop(0, `rgba(${syrupRgb[0]}, ${syrupRgb[1]}, ${syrupRgb[2]}, 0)`);
-        sGrad.addColorStop(0.32, `rgba(${syrupRgb[0]}, ${syrupRgb[1]}, ${syrupRgb[2]}, ${sAlpha * 0.92})`);
-        sGrad.addColorStop(1, `rgba(${Math.max(0, syrupRgb[0] - 25)}, ${Math.max(0, syrupRgb[1] - 15)}, ${Math.max(0, syrupRgb[2] - 8)}, ${sAlpha})`);
+        sGrad.addColorStop(0.32, `rgba(${syrupRgb[0]}, ${syrupRgb[1]}, ${syrupRgb[2]}, ${sAlpha * 0.95})`);
+        sGrad.addColorStop(
+          1,
+          `rgba(${Math.max(0, syrupRgb[0] - 28)}, ${Math.max(0, syrupRgb[1] - 16)}, ${Math.max(0, syrupRgb[2] - 8)}, ${sAlpha})`
+        );
         ctx.fillStyle = sGrad;
-        ctx.fillRect(W / 2 - topHalfW - 6, sTop - 10, topHalfW * 2 + 12, syrupBandH + 22);
+        ctx.fillRect(W / 2 - topHalfW - 6, sTop - 12, topHalfW * 2 + 12, syrupBandH + 24);
       }
 
-      // Glossy dark Coffee Jelly cubes sitting at bottom
+      // Glossy dark Coffee Jelly cubes resting at glass base
       if (finishKind === "jelly" && !isHot) {
         const jellies = [
-          { x: W / 2 - 34, y: glassBottom - 26, r: -0.18 },
-          { x: W / 2 - 14, y: glassBottom - 24, r: 0.14 },
-          { x: W / 2 + 8, y: glassBottom - 27, r: -0.08 },
-          { x: W / 2 + 24, y: glassBottom - 24, r: 0.22 },
-          { x: W / 2 - 22, y: glassBottom - 41, r: 0.1 },
-          { x: W / 2 + 4, y: glassBottom - 40, r: -0.15 },
+          { x: W / 2 - 34, y: liquidBottom - 16, r: -0.2 },
+          { x: W / 2 - 14, y: liquidBottom - 14, r: 0.14 },
+          { x: W / 2 + 8, y: liquidBottom - 17, r: -0.08 },
+          { x: W / 2 + 27, y: liquidBottom - 14, r: 0.22 },
+          { x: W / 2 - 22, y: liquidBottom - 31, r: 0.11 },
+          { x: W / 2 + 4, y: liquidBottom - 30, r: -0.15 },
         ];
         for (const j of jellies) {
           ctx.save();
-          ctx.translate(j.x, j.y);
+          ctx.translate(j.x + slosh * 0.5, j.y);
           ctx.rotate(j.r);
-          ctx.fillStyle = "rgba(28, 15, 10, 0.9)";
+          ctx.fillStyle = "rgba(24, 12, 8, 0.92)";
           ctx.beginPath();
-          ctx.roundRect(-9, -8, 18, 16, 4);
+          ctx.roundRect(-10, -8, 20, 16, 4);
           ctx.fill();
-          ctx.fillStyle = "rgba(255,255,255,0.22)";
-          ctx.fillRect(-6, -5, 10, 3);
+          ctx.fillStyle = "rgba(255, 240, 220, 0.26)";
+          ctx.fillRect(-6, -5, 11, 2.8);
           ctx.restore();
         }
       }
 
-      // Floating 3D-shaded translucent ice cubes
+      // 3D refractive floating ice cubes
       if (cubes > 0 && !isHot) {
         const cubeSpecs = [
-          { x: W / 2 - 32, y: liquidTop + 16, rot: -0.16, phase: 0 },
-          { x: W / 2 + 4, y: liquidTop + 20, rot: 0.19, phase: 1.4 },
-          { x: W / 2 + 31, y: liquidTop + 14, rot: -0.1, phase: 2.6 },
-          { x: W / 2 - 18, y: liquidTop + 44, rot: 0.24, phase: 0.9 },
-          { x: W / 2 + 18, y: liquidTop + 46, rot: -0.2, phase: 2.1 },
-          { x: W / 2 - 2, y: liquidTop + 68, rot: 0.08, phase: 3.2 },
+          { x: W / 2 - 34, y: liquidTop + 18, rot: -0.16, phase: 0 },
+          { x: W / 2 + 2, y: liquidTop + 21, rot: 0.18, phase: 1.4 },
+          { x: W / 2 + 34, y: liquidTop + 16, rot: -0.1, phase: 2.6 },
+          { x: W / 2 - 19, y: liquidTop + 48, rot: 0.24, phase: 0.9 },
+          { x: W / 2 + 20, y: liquidTop + 50, rot: -0.2, phase: 2.1 },
+          { x: W / 2 - 2, y: liquidTop + 74, rot: 0.08, phase: 3.2 },
         ];
         for (let i = 0; i < Math.min(cubes, cubeSpecs.length); i++) {
           const c = cubeSpecs[i];
-          const bob = (pour > 0 || stir > 0) ? Math.sin(elapsed * 5 + c.phase) * 3 : 0;
+          const bob =
+            (pour > 0 || stir > 0 || Math.abs(slosh) > 0.2)
+              ? Math.sin(elapsed * 5.5 + c.phase) * 3.5 + slosh * 0.9
+              : 0;
           ctx.save();
-          ctx.translate(c.x, c.y + bob);
-          ctx.rotate(c.rot + (stir > 0 ? Math.sin(elapsed * 8 + i) * 0.18 : 0));
-          ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
-          ctx.lineWidth = 1.4;
+          ctx.translate(c.x + slosh * (i < 3 ? 1.8 : 0.9), c.y + bob);
+          ctx.rotate(
+            c.rot +
+              (stir > 0 ? Math.sin(elapsed * 8 + i) * 0.2 : 0) +
+              slosh * 0.06
+          );
+          const iceGrad = ctx.createLinearGradient(-14, -13, 14, 13);
+          iceGrad.addColorStop(0, "rgba(255, 255, 255, 0.56)");
+          iceGrad.addColorStop(0.5, "rgba(235, 245, 248, 0.22)");
+          iceGrad.addColorStop(1, "rgba(255, 255, 255, 0.42)");
+          ctx.fillStyle = iceGrad;
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+          ctx.lineWidth = 1.2;
           ctx.beginPath();
-          ctx.roundRect(-13, -12, 26, 24, 6);
+          ctx.roundRect(-14, -13, 28, 26, 6);
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
-          ctx.fillRect(-8, -8, 12, 4);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.48)";
+          ctx.fillRect(-9, -9, 13, 3.5);
           ctx.restore();
         }
       }
 
-      // Sparkling tonic bubbles or citrus slice
+      // Sparkling tonic effervescence or citrus micro-bubbles
       if (isSparkling || isCitrus) {
-        ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
-        const bubbleXs = [W / 2 - 28, W / 2 - 8, W / 2 + 16, W / 2 + 30, W / 2 - 18];
+        ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+        const bubbleXs = [W / 2 - 30, W / 2 - 9, W / 2 + 17, W / 2 + 32, W / 2 - 20, W / 2 + 8];
         bubbleXs.forEach((bx, idx) => {
-          const by = glassBottom - 26 - ((idx * 32) % (liquidH - 30));
+          const by = liquidBottom - 20 - ((idx * 34 + elapsed * 18) % (liquidH - 24));
           ctx.beginPath();
           ctx.arc(bx, by, 2.2, 0, Math.PI * 2);
           ctx.fill();
         });
       }
 
-      // Top Sea Salt Cold Foam or Silky Microfoam cap
+      // Golden espresso crema meniscus / Sea Salt Cold Foam / Silky Microfoam
       if (finishKind === "coldfoam" || finishKind === "microfoam") {
-        const foamH = finishKind === "coldfoam" ? 24 : 16;
-        const fGrad = ctx.createLinearGradient(0, liquidTop - 4, 0, liquidTop + foamH);
-        fGrad.addColorStop(0, "#FFFFFF");
-        fGrad.addColorStop(1, "rgba(248, 244, 236, 0.92)");
+        const foamH = finishKind === "coldfoam" ? 26 : 18;
+        const fGrad = ctx.createLinearGradient(0, liquidTop - 6, 0, liquidTop + foamH);
+        fGrad.addColorStop(0, "#FFFDF9");
+        fGrad.addColorStop(1, "rgba(246, 239, 228, 0.92)");
         ctx.fillStyle = fGrad;
-        ctx.fillRect(W / 2 - topHalfW - 6, liquidTop - 4, topHalfW * 2 + 12, foamH);
+        ctx.fillRect(W / 2 - topHalfW - 6, liquidTop - 6, topHalfW * 2 + 12, foamH);
+      } else {
+        // Golden crema cap highlight on meniscus
+        ctx.fillStyle = "rgba(222, 168, 102, 0.42)";
+        ctx.beginPath();
+        ctx.ellipse(W / 2, liquidTop + 2, topHalfW - 8, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      // Animated stirring spoon when user clicks "Aduk Gelas"
-      if (stir > 0.05) {
-        const spoonX = W / 2 + Math.sin(elapsed * 14) * 20 * stir;
+      // Brushed stainless stirring bar spoon (follows finger drag OR automated stir!)
+      const activeSpoonX =
+        dragSpoonXRef.current !== null
+          ? dragSpoonXRef.current
+          : stir > 0.04
+            ? W / 2 + Math.sin(elapsed * 14) * 26 * stir
+            : null;
+
+      if (activeSpoonX !== null) {
         ctx.save();
-        ctx.strokeStyle = "rgba(215, 222, 228, 0.9)";
-        ctx.lineWidth = 4;
+        const spoonGrad = ctx.createLinearGradient(activeSpoonX - 3, 0, activeSpoonX + 3, 0);
+        spoonGrad.addColorStop(0, "#B7C1BC");
+        spoonGrad.addColorStop(0.5, "#FFFFFF");
+        spoonGrad.addColorStop(1, "#6C7570");
+        ctx.strokeStyle = spoonGrad;
+        ctx.lineWidth = 4.5;
         ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.moveTo(spoonX, glassTop - 16);
-        ctx.lineTo(W / 2 - (spoonX - W / 2) * 0.4, glassBottom - 20);
+        ctx.moveTo(activeSpoonX, glassTop - 22);
+        ctx.lineTo(W / 2 - (activeSpoonX - W / 2) * 0.48, liquidBottom - 16);
         ctx.stroke();
         ctx.restore();
       }
 
-      // Vertical glass light reflections
-      if (!isHot) {
-        const sheen = ctx.createLinearGradient(W / 2 - topHalfW, 0, W / 2 + topHalfW, 0);
-        sheen.addColorStop(0, "rgba(255,255,255,0.48)");
-        sheen.addColorStop(0.18, "rgba(255,255,255,0.06)");
-        sheen.addColorStop(0.84, "rgba(255,255,255,0)");
-        sheen.addColorStop(1, "rgba(255,255,255,0.28)");
-        ctx.fillStyle = sheen;
-        ctx.fillRect(W / 2 - topHalfW, glassTop, topHalfW * 2, glassH);
-      }
+      // Cylindrical internal glass shading (gives true 3D roundness!)
+      const cylShade = ctx.createLinearGradient(W / 2 - topHalfW, 0, W / 2 + topHalfW, 0);
+      cylShade.addColorStop(0, "rgba(0, 0, 0, 0.36)");
+      cylShade.addColorStop(0.14, "rgba(255, 255, 255, 0.14)");
+      cylShade.addColorStop(0.28, "rgba(0, 0, 0, 0)");
+      cylShade.addColorStop(0.8, "rgba(0, 0, 0, 0.06)");
+      cylShade.addColorStop(0.92, "rgba(255, 255, 255, 0.18)");
+      cylShade.addColorStop(1, "rgba(0, 0, 0, 0.34)");
+      ctx.fillStyle = cylShade;
+      ctx.fillRect(W / 2 - topHalfW, glassTop, topHalfW * 2, glassH);
 
       ctx.restore();
 
-      // Crisp architectural glass border + rim
+      // Optical glass highlights, thick glass base refraction & cold condensation beads
       ctx.save();
-      traceGlassPath();
-      ctx.strokeStyle = "rgba(20, 23, 21, 0.28)";
-      ctx.lineWidth = 2;
+      traceOuterGlass();
+      ctx.strokeStyle = isHot
+        ? "rgba(239, 235, 227, 0.32)"
+        : "rgba(255, 255, 255, 0.42)";
+      ctx.lineWidth = 1.8;
       ctx.stroke();
 
+      if (!isHot) {
+        // Left architectural specular highlight bar
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.42)";
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - topHalfW + 13, glassTop + 18);
+        ctx.lineTo(W / 2 - botHalfW + 13, glassBottom - 24);
+        ctx.stroke();
+
+        // Condensation droplets on exterior of cold glass
+        for (const drop of droplets) {
+          const dx = W / 2 + drop.x;
+          const dy = glassTop + 26 + drop.y * (glassH / 210);
+          ctx.beginPath();
+          ctx.arc(dx, dy, drop.r, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(dx - drop.r * 0.3, dy - drop.r * 0.3, drop.r * 0.35, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+          ctx.fill();
+        }
+      }
+
+      // Top glass rim ellipse
       ctx.beginPath();
-      ctx.ellipse(W / 2, glassTop, topHalfW, 6.5, 0, 0, Math.PI * 2);
-      ctx.fillStyle = isHot ? "rgba(247, 248, 246, 0.72)" : "rgba(255, 255, 255, 0.65)";
+      ctx.ellipse(W / 2, glassTop, topHalfW, 7, 0, 0, Math.PI * 2);
+      ctx.fillStyle = isHot ? "rgba(242, 236, 225, 0.25)" : "rgba(255, 255, 255, 0.16)";
       ctx.fill();
-      ctx.strokeStyle = "rgba(20, 23, 21, 0.22)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.48)";
       ctx.lineWidth = 1.4;
       ctx.stroke();
 
-      // Hot steam curls
+      // Delicate rising warm steam ribbons for hot drinks
       if (isHot) {
-        ctx.strokeStyle = "rgba(75, 83, 77, 0.45)";
+        ctx.strokeStyle = "rgba(239, 235, 227, 0.32)";
         ctx.lineWidth = 2;
         ctx.lineCap = "round";
-        for (const offset of [-22, 0, 22]) {
+        for (const offset of [-24, 0, 24]) {
+          const drift = Math.sin(elapsed * 2 + offset) * 4;
           ctx.beginPath();
           ctx.moveTo(W / 2 + offset, glassTop - 12);
           ctx.bezierCurveTo(
-            W / 2 + offset - 7,
-            glassTop - 26,
-            W / 2 + offset + 7,
-            glassTop - 36,
-            W / 2 + offset,
-            glassTop - 48
+            W / 2 + offset - 8 + drift,
+            glassTop - 28,
+            W / 2 + offset + 8 - drift,
+            glassTop - 42,
+            W / 2 + offset + drift * 0.5,
+            glassTop - 58
           );
           ctx.stroke();
         }
       }
       ctx.restore();
 
-      // Only continue animating while pour, stir, or blend transition is actively settling.
-      const stillSettling =
+      const stillActive =
         !prefersReduced &&
-        (pourProgressRef.current > 0.01 ||
+        (dragSpoonXRef.current !== null ||
+          pourProgressRef.current > 0.01 ||
           stirProgressRef.current > 0.01 ||
+          Math.abs(sloshPosRef.current) > 0.04 ||
+          Math.abs(sloshVelRef.current) > 0.04 ||
           Math.abs(blendAmountRef.current - targetBlend) > 0.01);
 
-      if (stillSettling) {
+      if (stillActive) {
+        rafId = requestAnimationFrame(drawFrame);
+      } else {
+        running = false;
+      }
+    };
+
+    const kick = () => {
+      if (!running) {
+        running = true;
+        startTime = performance.now();
         rafId = requestAnimationFrame(drawFrame);
       }
     };
 
-    startTime = performance.now();
-    rafId = requestAnimationFrame(drawFrame);
-    return () => cancelAnimationFrame(rafId);
+    rafTriggerRef.current = kick;
+    kick();
+    return () => {
+      cancelAnimationFrame(rafId);
+      running = false;
+    };
   }, [
     bean?.visualHex,
     config.stirred,
@@ -536,30 +752,115 @@ export function CoffeeGlassCanvas({
     syrup?.visualHex,
   ]);
 
+  // Direct-manipulation drag-to-stir gesture right on the glass!
+  function handlePointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 320;
+    dragSpoonXRef.current = Math.max(108, Math.min(212, x));
+    lastPointerXRef.current = x;
+    dragAccumRef.current = 0;
+    rafTriggerRef.current();
+  }
+
+  function handlePointerMove(e: React.PointerEvent<HTMLCanvasElement>) {
+    if (dragSpoonXRef.current === null) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 320;
+    const clampedX = Math.max(108, Math.min(212, x));
+    const dx = lastPointerXRef.current !== null ? clampedX - lastPointerXRef.current : 0;
+    dragSpoonXRef.current = clampedX;
+    lastPointerXRef.current = clampedX;
+    sloshVelRef.current = Math.max(-5, Math.min(5, sloshVelRef.current + dx * 0.08));
+    dragAccumRef.current += Math.abs(dx);
+    if (dragAccumRef.current > 24 && !config.stirred) {
+      blendAmountRef.current = Math.min(1, blendAmountRef.current + Math.abs(dx) * 0.008);
+      if (blendAmountRef.current > 0.72) {
+        onUserStir?.(true);
+      }
+    }
+    rafTriggerRef.current();
+  }
+
+  function handlePointerUp() {
+    dragSpoonXRef.current = null;
+    lastPointerXRef.current = null;
+    rafTriggerRef.current();
+  }
+
+  const ml = (vessel?.visualMeta.ml as number) || 250;
+  const doseGrams = shots * 18;
+  const tempLabel = isHot ? "68°C" : "4°C";
+
+  // Live liquid proportion meter segments
+  const syrupShare = hasSyrup ? Math.max(8, Math.round((sweetPct / 100) * 22)) : 0;
+  const espShare = isBlack ? 100 - syrupShare : Math.min(55, 16 + shots * 11);
+  const milkShare = Math.max(0, 100 - syrupShare - espShare);
+
   return (
     <div className="flex flex-col items-center">
-      <canvas
-        ref={canvasRef}
-        width={280}
-        height={310}
-        style={{ width: 248, height: 274 }}
-        role="img"
-        aria-label={`Visualisasi gelas racikan ${vessel?.name || "kopi"} dengan ${shots} shot espresso`}
-        className="select-none"
-      />
-      <div className="mt-1 flex flex-wrap justify-center gap-1.5 text-[11px] font-semibold text-[#4B534D]">
-        <span className="rounded-full border border-[#D8DDD6] bg-white px-2.5 py-0.5">
-          {(vessel?.visualMeta.ml as number) || 250} ml
-        </span>
-        <span className="rounded-full border border-[#D8DDD6] bg-white px-2.5 py-0.5">
-          {isHot ? "Panas" : "Dingin"}
-        </span>
-        <span className="rounded-full border border-[#D8DDD6] bg-white px-2.5 py-0.5">
-          {shots} Shot
-        </span>
-        <span className="rounded-full border border-[#D8DDD6] bg-white px-2.5 py-0.5">
+      {/* Live Barista Spec Telemetry Strip */}
+      <div className="font-mono-spec flex w-full items-center justify-between border-b border-[#EFEBE3]/12 px-1 pb-2.5 text-[11px] text-[#B9C4BC]">
+        <span>{doseGrams}g DOSE</span>
+        <span>{tempLabel}</span>
+        <span>{ml} ML</span>
+        <span className="text-[#E8B87E]">
           {config.stirred ? "Diaduk Rata" : "Berlapis"}
         </span>
+      </div>
+
+      <canvas
+        ref={canvasRef}
+        width={320}
+        height={350}
+        style={{ width: 276, height: 302, touchAction: "none" }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        role="img"
+        aria-label={`Visualisasi gelas racikan ${vessel?.name || "kopi"} dengan ${shots} shot espresso. Usap horizontal untuk mengaduk.`}
+        className="cursor-grab select-none active:cursor-grabbing"
+      />
+
+      <p className="font-mono-spec -mt-1 text-[11px] text-[#B9C4BC]">
+        Usap gelas untuk mengaduk lapisan
+      </p>
+
+      {/* Live Liquid Ratio Bar */}
+      <div className="mt-4 w-full space-y-1.5">
+        <div className="flex h-2 w-full overflow-hidden bg-[#EFEBE3]/10">
+          {syrupShare > 0 ? (
+            <div
+              className="h-full transition-all duration-300"
+              style={{
+                width: `${syrupShare}%`,
+                backgroundColor: syrup?.visualHex || "#9A501F",
+              }}
+            />
+          ) : null}
+          {milkShare > 0 ? (
+            <div
+              className="h-full transition-all duration-300"
+              style={{
+                width: `${milkShare}%`,
+                backgroundColor: milk?.visualHex || "#EFEBE3",
+              }}
+            />
+          ) : null}
+          <div
+            className="h-full transition-all duration-300"
+            style={{
+              width: `${espShare}%`,
+              backgroundColor: "#C6884E",
+            }}
+          />
+        </div>
+        <div className="font-mono-spec flex flex-wrap justify-between gap-2 text-[11px] text-[#B9C4BC]">
+          <span>Espresso {espShare}%</span>
+          {milkShare > 0 ? <span>Mixer {milkShare}%</span> : null}
+          {syrupShare > 0 ? <span>Pemanis {syrupShare}%</span> : null}
+        </div>
       </div>
     </div>
   );
@@ -603,14 +904,16 @@ export function TasteProfileRadar({
     .join(" ");
 
   return (
-    <div className="rounded-[14px] border border-[#D8DDD6] bg-[#F7F8F6] p-3.5">
+    <div className="border-t border-[#EFEBE3]/14 pt-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-[#141715]">Profil Rasa Kopi</p>
-        <span className="tabular-nums text-xs font-medium text-[#4B534D]">
+        <p className="font-mono-spec text-xs font-medium uppercase tracking-wider text-[#E8B87E]">
+          Profil Rasa Kopi
+        </p>
+        <span className="font-mono-spec text-xs text-[#B9C4BC]">
           ~{kcal} kkal
         </span>
       </div>
-      <div className="mt-2 flex items-center gap-3">
+      <div className="mt-2.5 flex items-center gap-3.5">
         <svg
           viewBox="0 0 200 192"
           className="h-28 w-28 shrink-0"
@@ -622,7 +925,7 @@ export function TasteProfileRadar({
               key={ring}
               points={axes.map((_, idx) => pointAt(idx, ring).join(",")).join(" ")}
               fill="none"
-              stroke="#CFD6CE"
+              stroke="rgba(239,235,227,0.18)"
               strokeWidth="1"
             />
           ))}
@@ -635,16 +938,16 @@ export function TasteProfileRadar({
                 y1={cy}
                 x2={x}
                 y2={y}
-                stroke="#D8DDD6"
+                stroke="rgba(239,235,227,0.14)"
                 strokeWidth="1"
               />
             );
           })}
           <polygon
             points={dataPolygon}
-            fill="#1B4D3E"
-            fillOpacity="0.22"
-            stroke="#1B4D3E"
+            fill="#E8B87E"
+            fillOpacity="0.28"
+            stroke="#E8B87E"
             strokeWidth="2"
           />
           {axes.map((axis, idx) => {
@@ -656,18 +959,20 @@ export function TasteProfileRadar({
                 y={ly}
                 textAnchor="middle"
                 dominantBaseline="middle"
-                fill="#4B534D"
+                fill="#C4D0C7"
                 fontSize="11"
-                fontWeight="600"
+                fontWeight="500"
               >
                 {axis.label}
               </text>
             );
           })}
         </svg>
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <p className="text-xs leading-relaxed text-[#4B534D]">{sensorySummary}.</p>
-          <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] font-medium text-[#4B534D] tabular-nums">
+        <div className="min-w-0 flex-1 space-y-2">
+          <p className="text-xs leading-relaxed text-[#EFEBE3]">
+            {sensorySummary}.
+          </p>
+          <div className="font-mono-spec grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-[#B9C4BC]">
             <span>Body {metrics.body}%</span>
             <span>Manis {metrics.sweetness}%</span>
             <span>Pahit {metrics.bitterness}%</span>

@@ -12,10 +12,10 @@ export function KalaLogo({
   compact?: boolean;
   inverted?: boolean;
 }) {
-  const ink = inverted ? "#F4F5F6" : "#141715";
-  const muted = inverted ? "#9CA3AF" : "#4B534D";
-  const sealBg = inverted ? "#1B4D3E" : "#1B4D3E";
-  const sealRing = inverted ? "#2E343B" : "#141715";
+  const ink = inverted ? "#EFEBE3" : "#181A17";
+  const muted = inverted ? "#C4D0C7" : "#4B4F48";
+  const sealBg = "#1B4D3E";
+  const sealRing = inverted ? "rgba(239,235,227,0.28)" : "#181A17";
 
   return (
     <span className="inline-flex items-center gap-2.5">
@@ -242,7 +242,7 @@ export function MenuPhoto({
       height={240}
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : undefined}
-      className={`rounded-[12px] border border-[#D8DDD6] bg-[#EEF1EC] object-cover ${className}`}
+      className={`border border-[#CFC8BA] bg-[#E3DDD2] object-cover ${className}`}
     />
   );
 }

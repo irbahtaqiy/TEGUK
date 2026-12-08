@@ -42,9 +42,11 @@ export function computeBowlProfile(
   };
 }
 
-function getPhoto(comp: BuilderComponentDTO | undefined, fallback: string): string {
-  const path = comp?.visualMeta?.imagePath;
-  if (typeof path === "string" && path.startsWith("/")) return path;
+function getCutout(comp: BuilderComponentDTO | undefined, fallback: string): string {
+  const cutout = comp?.visualMeta?.cutoutPath;
+  if (typeof cutout === "string" && cutout.startsWith("/")) return cutout;
+  const img = comp?.visualMeta?.imagePath;
+  if (typeof img === "string" && img.startsWith("/")) return img;
   return fallback;
 }
 
@@ -66,160 +68,190 @@ export function BowlCanvas({
 
   const spiceLevel = (spice?.visualMeta.level as number) ?? 1;
   const isJumbo = config.portionSize === "JUMBO";
-  const hasVeg = veg && veg.code !== "veg_none";
-  const hasEgg = egg && egg.code !== "egg_none";
+  const hasVeg = Boolean(veg && veg.code !== "veg_none");
+  const hasEgg = Boolean(egg && egg.code !== "egg_none");
+  const isGreenSambal = sauce?.code === "sauce_ijo";
 
-  const basePhoto = getPhoto(base, "/images/lauk/nasi-daun-jeruk.jpg");
-  const proteinPhoto = getPhoto(protein, "/images/lauk/ayam-goreng-suwir.jpg");
-  const vegPhoto = getPhoto(veg, "/images/lauk/tumis-orek-sayur.jpg");
-  const eggPhoto = getPhoto(egg, "/images/lauk/telur-sambal-gorengan.jpg");
+  const baseCutout = getCutout(base, "/images/lauk/cutout-nasi-jeruk.png");
+  const proteinCutout = getCutout(protein, "/images/lauk/cutout-ayam-suwir.png");
+  const vegCutout = getCutout(veg, "/images/lauk/cutout-orek-tempe.png");
+  const eggCutout = getCutout(egg, "/images/lauk/cutout-telur-mata-sapi.png");
+  const sambalCutout = getCutout(sauce, "/images/lauk/cutout-sambal-merah.png");
 
   return (
     <div className="flex flex-col items-center">
-      {/* Real Overhead Ceramic Plate + Banana Leaf Stage */}
+      {/* Overhead Stoneware Plate on Dark Teak Counter Stage */}
       <div
-        className="relative flex h-[286px] w-[286px] items-center justify-center rounded-full border-[5px] border-[#D7DCD4] bg-[#FAFBF9] shadow-[0_14px_34px_rgba(20,23,21,0.14)] sm:h-[310px] sm:w-[310px]"
+        className="relative flex h-[296px] w-[296px] items-center justify-center rounded-full sm:h-[322px] sm:w-[322px]"
+        style={{
+          background:
+            "radial-gradient(circle at 32% 28%, #FAF7F1 0%, #EAE3D6 64%, #D2C8B6 100%)",
+          boxShadow:
+            "0 24px 48px rgba(0, 0, 0, 0.52), inset 0 2px 4px rgba(255,255,255,0.85), inset 0 -6px 14px rgba(24,26,23,0.18)",
+        }}
         role="img"
         aria-label={`Piring Warung berisi ${base?.name || ""}, ${protein?.name || ""}`}
       >
-        {/* Inner stoneware rim */}
-        <div className="relative h-[252px] w-[252px] overflow-hidden rounded-full border border-[#E2E6DF] bg-[#F3F5F1] sm:h-[274px] sm:w-[274px]">
-          {/* Natural Banana Leaf liner */}
+        {/* Inner stoneware plate well */}
+        <div
+          className="relative h-[254px] w-[254px] overflow-hidden rounded-full sm:h-[276px] sm:w-[276px]"
+          style={{
+            boxShadow: "inset 0 6px 18px rgba(24, 26, 23, 0.22)",
+          }}
+        >
+          {/* Textured natural banana leaf liner with organic leaf ribs */}
           <div
             aria-hidden="true"
-            className="absolute inset-3 rounded-full border border-[#1E4B32]/40"
+            className="absolute inset-1.5 rounded-full"
             style={{
               background:
-                "repeating-linear-gradient(128deg, #275B3D 0px, #275B3D 9px, #214F35 10px, #214F35 12px)",
+                "radial-gradient(circle at 30% 25%, #2D6B44 0%, #1F5133 55%, #163C25 100%)",
+              boxShadow: "inset 0 0 22px rgba(8, 22, 13, 0.52)",
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-1.5 rounded-full opacity-35"
+            style={{
+              background:
+                "repeating-linear-gradient(124deg, transparent 0px, transparent 8px, rgba(162, 214, 174, 0.35) 9px, transparent 11px)",
             }}
           />
 
-          {/* Base Carb real overhead photo (center-bottom) */}
+          {/* 1. Fluffy Rice / Base Dome (real cutout resting directly on banana leaf) */}
           <motion.div
             key={base?.code}
-            initial={{ scale: 0.84, opacity: 0 }}
-            animate={{ scale: isJumbo ? 1.07 : 1, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 260, damping: 22 }}
-            className="absolute bottom-5 left-1/2 h-[126px] w-[126px] -translate-x-1/2 overflow-hidden rounded-full border-2 border-white/85 shadow-[0_8px_18px_rgba(0,0,0,0.28)] sm:h-[138px] sm:w-[138px]"
+            initial={{ scale: 0.88, opacity: 0 }}
+            animate={{ scale: isJumbo ? 1.12 : 1, opacity: 1 }}
+            transition={{ type: "spring", duration: 0.44, bounce: 0.14 }}
+            className="pointer-events-none absolute bottom-3 left-1/2 z-10 h-[142px] w-[142px] -translate-x-1/2 sm:h-[154px] sm:w-[154px]"
           >
             <img
-              src={basePhoto}
+              src={baseCutout}
               alt={base?.name || "Nasi"}
               width={160}
               height={160}
-              className="h-full w-full scale-[1.52] object-cover"
+              className={`h-full w-full object-contain drop-shadow-[0_10px_14px_rgba(6,16,10,0.58)] ${
+                base?.code === "base_nasi_merem"
+                  ? "sepia-[0.28] saturate-[1.35]"
+                  : base?.code === "base_mie_tek"
+                    ? "sepia-[0.42] saturate-[1.6]"
+                    : ""
+              }`}
             />
           </motion.div>
 
-          {/* Main Protein real overhead photo (upper-left focal spot) */}
+          {/* 2. Main Protein Organic Cutout (upper-left hero portion) */}
           <AnimatePresence mode="popLayout">
             <motion.div
               key={protein?.code}
-              initial={{ y: -28, scale: 0.78, opacity: 0 }}
+              initial={{ y: -22, scale: 0.84, opacity: 0 }}
               animate={{ y: 0, scale: 1, opacity: 1 }}
-              exit={{ scale: 0.7, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 300, damping: 22 }}
-              className="absolute left-5 top-6 h-[112px] w-[112px] overflow-hidden rounded-full border-2 border-white/90 shadow-[0_10px_22px_rgba(0,0,0,0.34)] sm:h-[122px] sm:w-[122px]"
+              exit={{ scale: 0.8, opacity: 0 }}
+              transition={{ type: "spring", duration: 0.42, bounce: 0.16 }}
+              className="pointer-events-none absolute left-3 top-4 z-20 h-[132px] w-[132px] sm:h-[144px] sm:w-[144px]"
             >
               <img
-                src={proteinPhoto}
+                src={proteinCutout}
                 alt={protein?.name || "Lauk Utama"}
-                width={140}
-                height={140}
-                className="h-full w-full scale-[1.52] object-cover"
+                width={150}
+                height={150}
+                className="h-full w-full object-contain drop-shadow-[0_12px_16px_rgba(6,16,10,0.62)]"
               />
             </motion.div>
           </AnimatePresence>
 
-          {/* Veg / Side Dish real overhead photo (upper-right) */}
+          {/* 3. Sayur Etalase Cutout (upper-right, tap to remove) */}
           <AnimatePresence>
-            {hasVeg ? (
+            {hasVeg && veg ? (
               <motion.button
                 key={veg.code}
                 type="button"
                 title={`Ketuk untuk melepas ${veg.name}`}
                 onClick={() => onClearSlot?.("veg")}
-                initial={{ y: -24, scale: 0.72, opacity: 0 }}
+                initial={{ y: -18, scale: 0.8, opacity: 0 }}
                 animate={{ y: 0, scale: 1, opacity: 1 }}
-                exit={{ scale: 0.65, opacity: 0 }}
-                transition={{ type: "spring", stiffness: 300, damping: 22 }}
-                className="group absolute right-5 top-8 h-[88px] w-[88px] overflow-hidden rounded-full border-2 border-white/90 shadow-[0_8px_18px_rgba(0,0,0,0.3)] sm:h-[96px] sm:w-[96px]"
+                exit={{ scale: 0.72, opacity: 0 }}
+                transition={{ type: "spring", duration: 0.4, bounce: 0.15 }}
+                className="group absolute right-3 top-6 z-20 h-[106px] w-[106px] transition-transform hover:scale-105 active:scale-95 sm:h-[116px] sm:w-[116px]"
               >
                 <img
-                  src={vegPhoto}
+                  src={vegCutout}
                   alt={veg.name}
                   width={120}
                   height={120}
-                  className="h-full w-full scale-[1.42] object-cover"
+                  className="h-full w-full object-contain drop-shadow-[0_10px_14px_rgba(6,16,10,0.58)]"
                 />
                 <span className="sr-only">Hapus {veg.name} dari piring</span>
               </motion.button>
             ) : null}
           </AnimatePresence>
 
-          {/* Egg / Gorengan real overhead photo (lower-right) */}
+          {/* 4. Egg / Perkedel Organic Cutout (lower-right, overlapping rice edge naturally) */}
           <AnimatePresence>
-            {hasEgg ? (
+            {hasEgg && egg ? (
               <motion.button
                 key={egg.code}
                 type="button"
                 title={`Ketuk untuk melepas ${egg.name}`}
                 onClick={() => onClearSlot?.("egg")}
-                initial={{ y: -20, scale: 0.72, opacity: 0 }}
+                initial={{ y: -16, scale: 0.8, opacity: 0 }}
                 animate={{ y: 0, scale: 1, opacity: 1 }}
-                exit={{ scale: 0.65, opacity: 0 }}
-                transition={{ type: "spring", stiffness: 300, damping: 22 }}
-                className="absolute bottom-7 right-6 h-[78px] w-[78px] overflow-hidden rounded-full border-2 border-white/90 shadow-[0_8px_18px_rgba(0,0,0,0.32)] sm:h-[84px] sm:w-[84px]"
+                exit={{ scale: 0.72, opacity: 0 }}
+                transition={{ type: "spring", duration: 0.4, bounce: 0.16 }}
+                className="group absolute bottom-6 right-4 z-30 h-[96px] w-[96px] transition-transform hover:scale-105 active:scale-95 sm:h-[104px] sm:w-[104px]"
               >
                 <img
-                  src={eggPhoto}
+                  src={eggCutout}
                   alt={egg.name}
-                  width={100}
-                  height={100}
-                  className="h-full w-full scale-[1.35] object-cover"
+                  width={110}
+                  height={110}
+                  className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(6,16,10,0.62)]"
                 />
                 <span className="sr-only">Hapus {egg.name} dari piring</span>
               </motion.button>
             ) : null}
           </AnimatePresence>
 
-          {/* Sambal accent saucer (lower-left) */}
+          {/* 5. Real Sambal Dollop Cutout (lower-left) */}
           <motion.div
             key={sauce?.code}
-            initial={{ scale: 0.75, opacity: 0 }}
+            initial={{ scale: 0.78, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.25 }}
-            className="absolute bottom-10 left-6 flex h-12 w-12 items-center justify-center rounded-full border-2 border-white shadow-[0_6px_14px_rgba(0,0,0,0.34)]"
-            style={{ backgroundColor: sauce?.visualHex || "#B5281C" }}
+            transition={{ type: "spring", duration: 0.35, bounce: 0.12 }}
+            className="pointer-events-none absolute bottom-9 left-5 z-30 h-[66px] w-[66px] sm:h-[72px] sm:w-[72px]"
           >
-            <span className="text-[10px] font-bold text-white">
+            <img
+              src={sambalCutout}
+              alt={sauce?.name || "Sambal"}
+              width={76}
+              height={76}
+              className={`h-full w-full object-contain drop-shadow-[0_8px_12px_rgba(6,16,10,0.62)] ${
+                isGreenSambal ? "hue-rotate-[88deg] saturate-[1.1]" : ""
+              }`}
+            />
+            <span className="font-mono-spec absolute -bottom-1 -right-1 rounded-[4px] bg-[#141A17] px-1.5 py-0.5 text-[10px] font-medium text-[#E8B87E] ring-1 ring-[#EFEBE3]/25">
               Lv {spiceLevel}
             </span>
           </motion.div>
         </div>
       </div>
 
-      {/* Active Plated Ingredients Strip */}
-      <div className="mt-3 flex flex-wrap justify-center gap-1.5 text-[11px] font-semibold">
-        <span className="rounded-full border border-[#D8DDD6] bg-white px-2.5 py-0.5 text-[#141715]">
+      {/* Active Plated Summary Strip */}
+      <div className="mt-4 flex flex-wrap justify-center gap-1.5 font-mono-spec text-[11px]">
+        <span className="border border-[#EFEBE3]/20 bg-[#1F2B25] px-2.5 py-1 text-[#EFEBE3]">
           {base?.name} {isJumbo ? "(Jumbo)" : ""}
         </span>
-        <span className="rounded-full bg-[#E4EFE9] px-2.5 py-0.5 text-[#1B4D3E]">
+        <span className="border border-[#E8B87E]/40 bg-[#2B241B] px-2.5 py-1 text-[#E8B87E]">
           {protein?.name}
         </span>
-        {hasVeg ? (
-          <span className="rounded-full border border-[#D8DDD6] bg-white px-2.5 py-0.5 text-[#4B534D]">
+        {hasVeg && veg ? (
+          <span className="border border-[#EFEBE3]/20 bg-[#1F2B25] px-2.5 py-1 text-[#C4D0C7]">
             {veg.name}
           </span>
         ) : null}
-        <span
-          className={`rounded-full px-2.5 py-0.5 ${
-            spiceLevel >= 2
-              ? "bg-[#FCEAE8] text-[#B42318]"
-              : "bg-[#F5EBE1] text-[#8C5225]"
-          }`}
-        >
-          {sauce?.name} · Lv {spiceLevel}
+        <span className="border border-[#EFEBE3]/20 bg-[#2E1A18] px-2.5 py-1 text-[#F8B4AD]">
+          {sauce?.name} / Lv {spiceLevel}
         </span>
       </div>
     </div>
@@ -234,30 +266,32 @@ export function BowlTasteBars({
   kcal: number;
 }) {
   const rows = [
-    { label: "Gurih", value: metrics.savory, color: "#8C5225" },
-    { label: "Pedas", value: metrics.spice, color: "#B42318" },
-    { label: "Aroma Rempah", value: metrics.aroma, color: "#4B534D" },
-    { label: "Kesegaran", value: metrics.freshness, color: "#1B4D3E" },
+    { label: "Gurih", value: metrics.savory, color: "#E8B87E" },
+    { label: "Pedas", value: metrics.spice, color: "#E6685C" },
+    { label: "Aroma Rempah", value: metrics.aroma, color: "#B8C7BE" },
+    { label: "Kesegaran", value: metrics.freshness, color: "#6DC29A" },
   ];
 
   return (
-    <div className="rounded-[14px] border border-[#D8DDD6] bg-[#F7F8F6] p-3.5">
+    <div className="border-t border-[#EFEBE3]/14 pt-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-[#141715]">Karakter Rasa Piring</p>
-        <span className="tabular-nums text-xs font-medium text-[#4B534D]">
+        <p className="font-mono-spec text-xs font-medium uppercase tracking-wider text-[#E8B87E]">
+          Karakter Rasa Piring
+        </p>
+        <span className="font-mono-spec text-xs text-[#B9C4BC]">
           ~{kcal} kkal
         </span>
       </div>
-      <div className="mt-2.5 space-y-2">
+      <div className="mt-3 space-y-2.5">
         {rows.map((row) => (
           <div key={row.label} className="space-y-1">
-            <div className="flex justify-between text-[11px] font-medium text-[#4B534D]">
+            <div className="flex justify-between text-xs text-[#C4D0C7]">
               <span>{row.label}</span>
-              <span className="tabular-nums">{row.value}%</span>
+              <span className="font-mono-spec">{row.value}%</span>
             </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DCE2DA]">
+            <div className="h-1.5 w-full overflow-hidden bg-[#EFEBE3]/12">
               <div
-                className="h-full rounded-full transition-all duration-300"
+                className="h-full transition-all duration-300"
                 style={{ width: `${row.value}%`, backgroundColor: row.color }}
               />
             </div>
