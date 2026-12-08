@@ -95,12 +95,12 @@ export function ModalDialog({
     >
       <div className="flex items-start justify-between gap-4 border-b border-[#E2D7C8] px-5 py-4">
         <div className="min-w-0">
-          <h1
+          <h2
             id={titleId}
-            className="font-display text-xl font-semibold leading-tight text-[#1E1611]"
+            className="font-display text-xl font-semibold leading-tight text-[#141715]"
           >
             {title}
-          </h1>
+          </h2>
           {subtitle ? (
             <p className="mt-1 text-sm text-[#5C4D42]">{subtitle}</p>
           ) : null}

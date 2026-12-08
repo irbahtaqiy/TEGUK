@@ -50,7 +50,7 @@ export function StaffNavBar({
       className={`sticky top-0 z-30 border-b ${
         dark
           ? "border-[#2E343B] bg-[#111315] text-[#F4F5F6]"
-          : "border-[#E2D7C8] bg-[#FAF6F0] text-[#1E1611]"
+          : "border-[#D8DDD6] bg-[#F7F8F6] text-[#141715]"
       }`}
     >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -66,8 +66,8 @@ export function StaffNavBar({
                     ? "bg-[#193829] text-[#86EFAC]"
                     : "bg-[#2A2F36] text-[#9CA3AF]"
                   : liveConnected
-                    ? "bg-[#E3F0E8] text-[#245B3F]"
-                    : "bg-[#EFE8DC] text-[#5C4D42]"
+                    ? "bg-[#E4EFE9] text-[#1B4D3E]"
+                    : "bg-[#EEF1EC] text-[#4B534D]"
               }`}
             >
               <span
@@ -92,10 +92,10 @@ export function StaffNavBar({
                   active
                     ? dark
                       ? "bg-[#F59E0B] text-[#111315]"
-                      : "bg-[#1E1611] text-white"
+                      : "bg-[#1B4D3E] text-white"
                     : dark
                       ? "text-[#D1D5DB] hover:bg-[#1B1F23]"
-                      : "text-[#1E1611] hover:bg-[#EFE8DC]"
+                      : "text-[#141715] hover:bg-[#EEF1EC]"
                 }`}
               >
                 {item.label}
@@ -107,7 +107,7 @@ export function StaffNavBar({
         <div className="flex items-center gap-2.5">
           <span
             className={`hidden text-xs font-medium sm:inline ${
-              dark ? "text-[#9CA3AF]" : "text-[#5C4D42]"
+              dark ? "text-[#9CA3AF]" : "text-[#4B534D]"
             }`}
           >
             {staffName}
@@ -118,7 +118,7 @@ export function StaffNavBar({
             className={`min-h-11 rounded-[10px] border px-3 text-xs font-semibold transition-colors ${
               dark
                 ? "border-[#2E343B] bg-[#1B1F23] text-[#F4F5F6] hover:bg-[#2A2F36]"
-                : "border-[#D6C8B6] bg-white text-[#1E1611] hover:bg-[#EFE8DC]"
+                : "border-[#D8DDD6] bg-white text-[#141715] hover:bg-[#EEF1EC]"
             }`}
           >
             Keluar

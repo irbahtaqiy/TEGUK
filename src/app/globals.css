@@ -1,20 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --kala-bg: #faf6f0;
-  --kala-surface: #efe8dc;
-  --kala-card: #ffffff;
-  --kala-border: #e2d7c8;
-  --kala-ink: #1e1611;
-  --kala-ink-muted: #5c4d42;
-  --kala-ink-subtle: #7a6a5e;
-  --kala-accent: #a84a14;
-  --kala-accent-hover: #9a3412;
-  --kala-accent-soft: #f6e7dc;
-  --kala-ready: #245b3f;
-  --kala-ready-soft: #e3f0e8;
-  --kala-alert: #b42318;
-  --kala-alert-soft: #fceae8;
+  --teguk-bg: #f7f8f6;
+  --teguk-surface: #eef1ec;
+  --teguk-card: #ffffff;
+  --teguk-border: #d8ddd6;
+  --teguk-ink: #141715;
+  --teguk-ink-muted: #4b534d;
+  --teguk-green: #1b4d3e;
+  --teguk-green-hover: #143b2f;
+  --teguk-green-soft: #e4efe9;
+  --teguk-teak: #8c5225;
+  --teguk-teak-soft: #f5ebe1;
+  --teguk-alert: #b42318;
+  --teguk-alert-soft: #fceae8;
   --kds-bg: #111315;
   --kds-card: #1b1f23;
   --kds-border: #2e343b;
@@ -38,7 +37,6 @@
     font-family: var(--font-fraunces), Georgia, serif;
   }
 
-  /* Ensure every interactive control communicates pointer affordance (R-39). */
   a[href],
   button:not(:disabled),
   summary,
@@ -46,6 +44,7 @@
   label[for],
   input[type="checkbox"]:not(:disabled),
   input[type="radio"]:not(:disabled),
+  input[type="range"]:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   [role="tab"],
   [role="switch"] {
@@ -60,7 +59,7 @@
   }
 
   :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-    outline: 2px solid var(--kala-accent);
+    outline: 2px solid var(--teguk-green);
     outline-offset: 2px;
   }
 
@@ -75,14 +74,14 @@ dialog.kala-dialog:modal {
   overscroll-behavior: contain;
   margin: auto;
   padding: 0;
-  border: 1px solid var(--kala-border);
+  border: 1px solid var(--teguk-border);
   border-radius: 16px;
-  background: var(--kala-bg);
-  color: var(--kala-ink);
+  background: var(--teguk-bg);
+  color: var(--teguk-ink);
   max-width: min(560px, calc(100vw - 24px));
   width: 100%;
-  max-height: min(88dvh, 760px);
-  box-shadow: 0 24px 60px rgba(30, 22, 17, 0.24);
+  max-height: min(88dvh, 780px);
+  box-shadow: 0 24px 60px rgba(20, 23, 21, 0.24);
 }
 
 dialog.kala-dialog[open] {
@@ -93,17 +92,46 @@ dialog.kala-dialog[open] {
 dialog.kala-dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgba(30, 22, 17, 0.56);
+  background: rgba(20, 23, 21, 0.56);
 }
 
 /* Defer validation styling until after user interaction (:user-invalid). */
 :is(input, select, textarea).kala-field:user-invalid {
-  border-color: var(--kala-alert);
+  border-color: var(--teguk-alert);
   background-color: #fef3f2;
 }
 
 :is(input, select, textarea).kala-field:user-valid {
-  border-color: var(--kala-ready);
+  border-color: var(--teguk-green);
+}
+
+/* Tactile slider for Barista Pour Studio */
+input[type="range"].teguk-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 999px;
+  background: #dce2da;
+}
+
+input[type="range"].teguk-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #1b4d3e;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(20, 23, 21, 0.25);
+}
+
+input[type="range"].teguk-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #1b4d3e;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(20, 23, 21, 0.25);
 }
 
 .tabular-nums {

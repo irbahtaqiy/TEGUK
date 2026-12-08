@@ -17,11 +17,10 @@ import type {
 } from "@/lib/types";
 
 const STEPS = [
-  { key: "vessel", label: "1. Gelas & Suhu" },
-  { key: "bean", label: "2. Biji & Shot" },
-  { key: "milk", label: "3. Susu & Rasio" },
-  { key: "syrup", label: "4. Sirup & Manis" },
-  { key: "finish", label: "5. Es & Finishing" },
+  { key: "vessel", label: "1. Gelas & Biji" },
+  { key: "milk", label: "2. Susu & Mixer" },
+  { key: "syrup", label: "3. Pemanis & Rasa" },
+  { key: "finish", label: "4. Es & Topping" },
 ] as const;
 
 const DEFAULT_CONFIG: CoffeeRecipeConfig = {
@@ -30,12 +29,29 @@ const DEFAULT_CONFIG: CoffeeRecipeConfig = {
   shot: "shot_double",
   milk: "milk_fresh",
   milkRatio: "BALANCED",
+  milkRatioPct: 60,
   syrup: "syrup_aren",
   sweetness: "sweet_75",
+  sweetnessPct: 75,
   ice: "ice_normal",
   finishing: "finish_none",
+  stirred: false,
   customName: "",
 };
+
+function pctToSweetCode(pct: number): string {
+  if (pct <= 10) return "sweet_0";
+  if (pct <= 35) return "sweet_25";
+  if (pct <= 60) return "sweet_50";
+  if (pct <= 85) return "sweet_75";
+  return "sweet_100";
+}
+
+function pctToMilkRatio(pct: number): "LIGHT" | "BALANCED" | "CREAMY" {
+  if (pct < 40) return "LIGHT";
+  if (pct > 70) return "CREAMY";
+  return "BALANCED";
+}
 
 export function CoffeeBuilderClient({
   tableCode,
@@ -54,6 +70,8 @@ export function CoffeeBuilderClient({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [constraintNote, setConstraintNote] = useState<string | null>(null);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [pourTrigger, setPourTrigger] = useState(1);
+  const [stirTrigger, setStirTrigger] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -62,17 +80,19 @@ export function CoffeeBuilderClient({
       setErrorMsg(null);
       try {
         const res = await fetch("/api/catalog");
-        if (!res.ok) throw new Error("Gagal memuat bahan Lab Racik Kopi.");
+        if (!res.ok) throw new Error("Gagal memuat bahan Barista Studio.");
         const data = await res.json();
         if (!active) return;
-        const coffeeComps = (data.components || []).filter(
-          (c: BuilderComponentDTO) => c.builderType === "COFFEE"
+        setComponents(
+          (data.components || []).filter(
+            (c: BuilderComponentDTO) => c.builderType === "COFFEE"
+          )
         );
-        const coffeePresets = (data.presets || []).filter(
-          (p: BuilderPresetDTO) => p.builderType === "COFFEE"
+        setPresets(
+          (data.presets || []).filter(
+            (p: BuilderPresetDTO) => p.builderType === "COFFEE"
+          )
         );
-        setComponents(coffeeComps);
-        setPresets(coffeePresets);
       } catch (err) {
         if (!active) return;
         setErrorMsg(err instanceof Error ? err.message : "Gagal memuat data.");
@@ -98,10 +118,10 @@ export function CoffeeBuilderClient({
   const isHot = (vesselComp?.visualMeta.temp as string) === "HOT";
   const milkComp = byCode.get(config.milk);
   const isBlack = Boolean(milkComp?.visualMeta.isBlack);
-  const isSparkling = Boolean(milkComp?.visualMeta.isSparkling);
 
-  function updateConfig(patch: Partial<CoffeeRecipeConfig>) {
+  function updateConfig(patch: Partial<CoffeeRecipeConfig>, triggerPour = false) {
     setConstraintNote(null);
+    if (triggerPour) setPourTrigger((n) => n + 1);
     setConfig((prev) => {
       const next: CoffeeRecipeConfig = { ...prev, ...patch };
       const nextVessel = byCode.get(next.vessel);
@@ -109,29 +129,25 @@ export function CoffeeBuilderClient({
 
       const adjusted: string[] = [];
       if (nextIsHot) {
-        if (next.ice !== "ice_none") {
-          next.ice = "ice_none";
-        }
-        const nextBean = byCode.get(next.bean);
-        if (nextBean?.visualMeta.icedOnly) {
+        if (next.ice !== "ice_none") next.ice = "ice_none";
+        if (byCode.get(next.bean)?.visualMeta.icedOnly) {
           next.bean = "bean_house";
           adjusted.push("Cold Brew dialihkan ke House Blend untuk cangkir panas");
         }
-        const nextMilk = byCode.get(next.milk);
-        if (nextMilk?.visualMeta.icedOnly) {
+        if (byCode.get(next.milk)?.visualMeta.icedOnly) {
           next.milk = "milk_fresh";
-          adjusted.push("Soda Tonic dialihkan ke Susu Segar untuk cangkir panas");
+          adjusted.push("Mixer dingin dialihkan ke Susu Segar");
         }
-        const nextFinish = byCode.get(next.finishing);
-        if (nextFinish?.visualMeta.icedOnly) {
+        if (byCode.get(next.finishing)?.visualMeta.icedOnly) {
           next.finishing = "finish_microfoam";
-          adjusted.push("Cold Foam dialihkan ke Microfoam panas");
+          adjusted.push("Topping dingin dialihkan ke Microfoam panas");
         }
       }
 
-      const finalMilk = byCode.get(next.milk);
-      const finalFinish = byCode.get(next.finishing);
-      if (finalMilk?.visualMeta.isBlack && finalFinish?.visualMeta.requiresMilk) {
+      if (
+        byCode.get(next.milk)?.visualMeta.isBlack &&
+        byCode.get(next.finishing)?.visualMeta.requiresMilk
+      ) {
         next.finishing = "finish_none";
         adjusted.push("Microfoam dinonaktifkan karena pilihan Tanpa Susu");
       }
@@ -146,16 +162,22 @@ export function CoffeeBuilderClient({
   function applyPreset(preset: BuilderPresetDTO) {
     const map = preset.componentCodes;
     setConstraintNote(null);
+    setPourTrigger((n) => n + 1);
+    const ratioPct = typeof map.milkRatioPct === "number" ? map.milkRatioPct : 60;
+    const sweetPct = typeof map.sweetnessPct === "number" ? map.sweetnessPct : 75;
     setConfig({
       vessel: (map.vessel as string) || DEFAULT_CONFIG.vessel,
       bean: (map.bean as string) || DEFAULT_CONFIG.bean,
       shot: (map.shot as string) || DEFAULT_CONFIG.shot,
       milk: (map.milk as string) || DEFAULT_CONFIG.milk,
-      milkRatio: "BALANCED",
+      milkRatio: pctToMilkRatio(ratioPct),
+      milkRatioPct: ratioPct,
       syrup: (map.syrup as string) || DEFAULT_CONFIG.syrup,
-      sweetness: (map.sweetness as string) || DEFAULT_CONFIG.sweetness,
+      sweetness: (map.sweetness as string) || pctToSweetCode(sweetPct),
+      sweetnessPct: sweetPct,
       ice: (map.ice as string) || DEFAULT_CONFIG.ice,
       finishing: (map.finishing as string) || DEFAULT_CONFIG.finishing,
+      stirred: false,
       customName: preset.name,
     });
   }
@@ -186,9 +208,10 @@ export function CoffeeBuilderClient({
       byCode.get(config.shot)?.name,
       byCode.get(config.milk)?.name,
       config.syrup !== "syrup_none" ? byCode.get(config.syrup)?.name : null,
-      byCode.get(config.sweetness)?.name,
+      `Manis ${config.sweetnessPct ?? 75}%`,
       !isHot ? byCode.get(config.ice)?.name : null,
       config.finishing !== "finish_none" ? byCode.get(config.finishing)?.name : null,
+      config.stirred ? "Aduk rata" : null,
     ];
     return list.filter(Boolean) as string[];
   }, [byCode, config, isHot]);
@@ -211,7 +234,7 @@ export function CoffeeBuilderClient({
   }, [byCode, config, isHot]);
 
   function handleSaveCard() {
-    const cleanName = config.customName?.trim() || "Racikan Kopi Kala";
+    const cleanName = config.customName?.trim() || "Racikan Kopi TEGUK";
     saveRecipeCard({
       id: `coffee-${Date.now()}`,
       builderType: "COFFEE",
@@ -221,7 +244,7 @@ export function CoffeeBuilderClient({
       summary: summaryLines.join(" · "),
       coffeeConfig: { ...config, customName: cleanName },
     });
-    setFeedbackMsg(`Kartu resep "${cleanName}" disimpan di menu meja Anda.`);
+    setFeedbackMsg(`Kartu resep "${cleanName}" tersimpan di menu meja Anda.`);
   }
 
   function handleAddToCart() {
@@ -246,12 +269,14 @@ export function CoffeeBuilderClient({
   }
 
   const menuHref = `/m/${encodeURIComponent(tableCode)}?t=${encodeURIComponent(tableToken)}`;
+  const shotIndex =
+    config.shot === "shot_single" ? 1 : config.shot === "shot_triple" ? 3 : 2;
 
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <p className="text-sm font-medium text-[#5C4D42]">
-          Menyiapkan meja kerja Lab Racik Kopi...
+        <p className="text-sm font-medium text-[#4B534D]">
+          Menyiapkan meja Barista Studio...
         </p>
       </div>
     );
@@ -273,44 +298,46 @@ export function CoffeeBuilderClient({
         <div>
           <Link
             href={menuHref}
-            className="inline-flex min-h-9 items-center text-xs font-semibold text-[#A84A14] hover:underline"
+            className="inline-flex min-h-9 items-center text-xs font-semibold text-[#1B4D3E] hover:underline"
           >
             Kembali ke Menu Meja
           </Link>
-          <h1 className="mt-1 font-display text-[clamp(1.6rem,3.4vw,2.3rem)] font-semibold leading-tight text-[#1E1611]">
-            Lab Racik Kopi
+          <h1 className="mt-1 font-display text-[clamp(1.6rem,3.4vw,2.3rem)] font-semibold leading-tight text-[#141715]">
+            Barista Pour Studio
           </h1>
+          <p className="mt-0.5 text-xs text-[#4B534D]">
+            Geser takaran secara langsung, tuang espresso, dan aduk gelas untuk melihat racikan
+            Anda sebelum dipesan.
+          </p>
         </div>
         <button
           type="button"
           onClick={() => {
             setConfig({ ...DEFAULT_CONFIG, customName: "" });
+            setPourTrigger((n) => n + 1);
             setActiveStep(0);
             setConstraintNote(null);
           }}
-          className="min-h-11 rounded-[10px] border border-[#D6C8B6] bg-white px-3.5 text-xs font-semibold text-[#1E1611] hover:bg-[#EFE8DC]"
+          className="min-h-11 rounded-[10px] border border-[#D8DDD6] bg-white px-3.5 text-xs font-semibold text-[#141715] hover:bg-[#EEF1EC]"
         >
-          Reset ke Standar
+          Reset Racikan
         </button>
       </div>
 
       {/* Barista's Pick Presets */}
-      <section aria-label="Resep cepat rekomendasi barista" className="mt-4">
-        <p className="text-xs font-semibold text-[#5C4D42]">
-          Mulai cepat dari rekomendasi Barista (tetap bisa diubah):
-        </p>
-        <div className="mt-2 flex gap-2.5 overflow-x-auto pb-1">
+      <section aria-label="Resep favorit barista" className="mt-4">
+        <div className="flex gap-2.5 overflow-x-auto pb-1">
           {presets.map((preset) => (
             <button
               key={preset.id}
               type="button"
               onClick={() => applyPreset(preset)}
-              className="min-h-14 shrink-0 rounded-[12px] border border-[#E2D7C8] bg-white px-3.5 py-2 text-left transition-colors hover:border-[#A84A14] hover:bg-[#F6E7DC]"
+              className="min-h-14 shrink-0 rounded-[12px] border border-[#D8DDD6] bg-white px-4 py-2 text-left transition-colors hover:border-[#1B4D3E] hover:bg-[#E4EFE9]"
             >
-              <span className="block text-xs font-semibold text-[#1E1611]">
+              <span className="block text-xs font-semibold text-[#141715]">
                 {preset.name}
               </span>
-              <span className="mt-0.5 block max-w-52 truncate text-[11px] text-[#5C4D42]">
+              <span className="mt-0.5 block max-w-52 truncate text-[11px] text-[#4B534D]">
                 {preset.tagline}
               </span>
             </button>
@@ -319,22 +346,130 @@ export function CoffeeBuilderClient({
       </section>
 
       <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        {/* Sticky Visual Cup & Taste Profile Column */}
-        <aside className="rounded-[16px] border border-[#E2D7C8] bg-white p-5 lg:sticky lg:top-20 lg:col-span-5">
+        {/* Interactive Physics Glass & Live Sliders */}
+        <aside className="rounded-[16px] border border-[#D8DDD6] bg-white p-5 lg:sticky lg:top-20 lg:col-span-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold text-[#5C4D42]">Pratinjau Gelas</p>
-              <p className="font-display text-lg font-semibold text-[#1E1611]">
+              <p className="text-xs font-semibold text-[#1B4D3E]">Pratinjau Gelas Aktif</p>
+              <p className="font-display text-lg font-semibold text-[#141715]">
                 {config.customName?.trim() || "Racikan Kopi Anda"}
               </p>
             </div>
-            <p className="tabular-nums text-lg font-semibold text-[#A84A14]">
+            <p className="tabular-nums text-lg font-semibold text-[#8C5225]">
               {formatRupiah(totalPrice)}
             </p>
           </div>
 
-          <div className="my-3 flex justify-center rounded-[14px] bg-[#FAF6F0] py-3">
-            <CoffeeGlassCanvas config={config} componentsByCode={byCode} />
+          <div className="my-3 flex flex-col items-center rounded-[14px] border border-[#EEF1EC] bg-[#F7F8F6] py-3">
+            <CoffeeGlassCanvas
+              config={config}
+              componentsByCode={byCode}
+              pourTrigger={pourTrigger}
+              stirTrigger={stirTrigger}
+            />
+
+            {/* Direct Tactile Action Buttons on the Glass */}
+            <div className="mt-3 flex flex-wrap justify-center gap-2 px-3">
+              <button
+                type="button"
+                onClick={() => setPourTrigger((n) => n + 1)}
+                className="min-h-10 rounded-full border border-[#D8DDD6] bg-white px-3.5 text-xs font-semibold text-[#141715] transition-colors hover:border-[#8C5225] hover:bg-[#F5EBE1]"
+              >
+                Tuang Espresso
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStirTrigger((n) => n + 1);
+                  setConfig((prev) => ({ ...prev, stirred: !prev.stirred }));
+                }}
+                aria-pressed={Boolean(config.stirred)}
+                className={`min-h-10 rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                  config.stirred
+                    ? "bg-[#1B4D3E] text-white"
+                    : "border border-[#D8DDD6] bg-white text-[#141715] hover:bg-[#E4EFE9]"
+                }`}
+              >
+                {config.stirred ? "Pisahkan Lapisan" : "Aduk Gelas"}
+              </button>
+            </div>
+          </div>
+
+          {/* 1:1 Continuous Interactive Sliders */}
+          <div className="mb-4 space-y-3 rounded-[14px] border border-[#D8DDD6] bg-[#F7F8F6] p-3.5">
+            <div>
+              <div className="flex items-center justify-between text-xs font-semibold text-[#141715]">
+                <label htmlFor="slider-shot">Kekuatan Espresso</label>
+                <span className="tabular-nums text-[#8C5225]">{shotIndex} Shot</span>
+              </div>
+              <input
+                id="slider-shot"
+                type="range"
+                min={1}
+                max={3}
+                step={1}
+                value={shotIndex}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  const code =
+                    val === 1 ? "shot_single" : val === 3 ? "shot_triple" : "shot_double";
+                  updateConfig({ shot: code }, true);
+                }}
+                className="teguk-slider mt-1.5 w-full"
+              />
+            </div>
+
+            {!isBlack ? (
+              <div>
+                <div className="flex items-center justify-between text-xs font-semibold text-[#141715]">
+                  <label htmlFor="slider-milk">Rasio Susu / Mixer</label>
+                  <span className="tabular-nums text-[#1B4D3E]">
+                    {config.milkRatioPct ?? 60}%
+                  </span>
+                </div>
+                <input
+                  id="slider-milk"
+                  type="range"
+                  min={20}
+                  max={90}
+                  step={5}
+                  value={config.milkRatioPct ?? 60}
+                  onChange={(e) => {
+                    const pct = Number(e.target.value);
+                    updateConfig({
+                      milkRatioPct: pct,
+                      milkRatio: pctToMilkRatio(pct),
+                    });
+                  }}
+                  className="teguk-slider mt-1.5 w-full"
+                />
+              </div>
+            ) : null}
+
+            <div>
+              <div className="flex items-center justify-between text-xs font-semibold text-[#141715]">
+                <label htmlFor="slider-sweet">Level Kemanisan</label>
+                <span className="tabular-nums text-[#8C5225]">
+                  {config.sweetnessPct ?? 75}%
+                </span>
+              </div>
+              <input
+                id="slider-sweet"
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={config.sweetnessPct ?? 75}
+                onChange={(e) => {
+                  const pct = Number(e.target.value);
+                  updateConfig({
+                    sweetnessPct: pct,
+                    sweetness: pctToSweetCode(pct),
+                  });
+                }}
+                className="teguk-slider mt-1.5 w-full"
+              />
+            </div>
           </div>
 
           <TasteProfileRadar
@@ -347,9 +482,9 @@ export function CoffeeBuilderClient({
             <div>
               <label
                 htmlFor="coffee-recipe-name"
-                className="block text-xs font-semibold text-[#1E1611]"
+                className="block text-xs font-semibold text-[#141715]"
               >
-                Beri nama racikan ini (opsional)
+                Nama racikan Anda (opsional)
               </label>
               <input
                 id="coffee-recipe-name"
@@ -358,14 +493,14 @@ export function CoffeeBuilderClient({
                 value={config.customName || ""}
                 onChange={(e) => updateConfig({ customName: e.target.value })}
                 placeholder="Contoh: Aren Oat Pagi"
-                className="mt-1 min-h-11 w-full rounded-[10px] border border-[#D6C8B6] bg-[#FAF6F0] px-3 text-sm text-[#1E1611]"
+                className="mt-1 min-h-11 w-full rounded-[10px] border border-[#D8DDD6] bg-[#F7F8F6] px-3 text-sm text-[#141715]"
               />
             </div>
 
             {feedbackMsg ? (
               <p
                 role="status"
-                className="rounded-[10px] border border-[#245B3F] bg-[#E3F0E8] px-3 py-2 text-xs font-semibold text-[#245B3F]"
+                className="rounded-[10px] border border-[#1B4D3E] bg-[#E4EFE9] px-3 py-2 text-xs font-semibold text-[#1B4D3E]"
               >
                 {feedbackMsg}
               </p>
@@ -375,7 +510,7 @@ export function CoffeeBuilderClient({
               <button
                 type="button"
                 onClick={handleSaveCard}
-                className="min-h-12 flex-1 rounded-[10px] border border-[#D6C8B6] bg-[#FAF6F0] px-3 text-xs font-semibold text-[#1E1611] hover:bg-[#EFE8DC]"
+                className="min-h-12 flex-1 rounded-[10px] border border-[#D8DDD6] bg-[#F7F8F6] px-3 text-xs font-semibold text-[#141715] hover:bg-[#EEF1EC]"
               >
                 Simpan Kartu Resep
               </button>
@@ -383,7 +518,7 @@ export function CoffeeBuilderClient({
                 type="button"
                 disabled={hasUnavailableSelected}
                 onClick={handleAddToCart}
-                className="min-h-12 flex-[1.5] rounded-[10px] bg-[#A84A14] px-4 text-sm font-semibold text-white hover:bg-[#9A3412] disabled:opacity-50"
+                className="min-h-12 flex-[1.5] rounded-[10px] bg-[#1B4D3E] px-4 text-sm font-semibold text-white hover:bg-[#143B2F] disabled:opacity-50"
               >
                 Masukkan Keranjang
               </button>
@@ -391,7 +526,7 @@ export function CoffeeBuilderClient({
           </div>
         </aside>
 
-        {/* Progressive Step Controls Column */}
+        {/* Step Controls */}
         <section className="space-y-4 lg:col-span-7">
           <div
             role="tablist"
@@ -407,8 +542,8 @@ export function CoffeeBuilderClient({
                 onClick={() => setActiveStep(idx)}
                 className={`min-h-11 shrink-0 rounded-full px-4 text-xs font-semibold transition-colors ${
                   activeStep === idx
-                    ? "bg-[#A84A14] text-white"
-                    : "border border-[#D6C8B6] bg-white text-[#1E1611] hover:bg-[#EFE8DC]"
+                    ? "bg-[#1B4D3E] text-white"
+                    : "border border-[#D8DDD6] bg-white text-[#141715] hover:bg-[#EEF1EC]"
                 }`}
               >
                 {step.label}
@@ -419,133 +554,74 @@ export function CoffeeBuilderClient({
           {constraintNote ? (
             <div
               role="status"
-              className="rounded-[12px] border border-[#D6C8B6] bg-[#EFE8DC] px-4 py-2.5 text-xs font-medium text-[#1E1611]"
+              className="rounded-[12px] border border-[#8C5225]/40 bg-[#F5EBE1] px-4 py-2.5 text-xs font-medium text-[#141715]"
             >
               Penyesuaian otomatis: {constraintNote}
             </div>
           ) : null}
 
-          <div className="rounded-[16px] border border-[#E2D7C8] bg-white p-5">
+          <div className="rounded-[16px] border border-[#D8DDD6] bg-white p-5">
             {activeStep === 0 ? (
-              <OptionGroup
-                title="Pilih Gelas & Suhu Sajian"
-                hint="Menentukan jenis wadah, kapasitas ml, dan opsi es."
-                options={byStep("vessel")}
-                selectedCode={config.vessel}
-                onSelect={(code) => updateConfig({ vessel: code })}
-              />
-            ) : null}
-
-            {activeStep === 1 ? (
               <div className="space-y-6">
                 <OptionGroup
+                  title="Pilih Gelas & Suhu Sajian"
+                  hint="Menentukan jenis gelas kaca dingin atau cangkir stoneware panas."
+                  options={byStep("vessel")}
+                  selectedCode={config.vessel}
+                  onSelect={(code) => updateConfig({ vessel: code }, true)}
+                />
+                <OptionGroup
                   title="Pilih Biji Kopi Nusantara"
-                  hint="Setiap biji mengubah aroma dasar dan tingkat keasaman."
+                  hint="Mengubah karakter aroma, body, dan tingkat keasaman."
                   options={byStep("bean")}
                   selectedCode={config.bean}
                   isDisabled={(c) => isHot && Boolean(c.visualMeta.icedOnly)}
                   disabledReason="Khusus dingin"
-                  onSelect={(code) => updateConfig({ bean: code })}
-                />
-                <OptionGroup
-                  title="Takaran Espresso Shot"
-                  hint="Menentukan intensitas kopi dan warna lapisan tengah."
-                  options={byStep("shot")}
-                  selectedCode={config.shot}
-                  onSelect={(code) => updateConfig({ shot: code })}
+                  onSelect={(code) => updateConfig({ bean: code }, true)}
                 />
               </div>
             ) : null}
 
+            {activeStep === 1 ? (
+              <OptionGroup
+                title="Pilih Susu atau Mixer"
+                hint="Tersedia Susu Segar, Oat & Almond nabati ramah laktosa, hingga Perasan Jeruk Coldbrew."
+                options={byStep("milk")}
+                selectedCode={config.milk}
+                isDisabled={(c) => isHot && Boolean(c.visualMeta.icedOnly)}
+                disabledReason="Khusus dingin"
+                onSelect={(code) => updateConfig({ milk: code }, true)}
+              />
+            ) : null}
+
             {activeStep === 2 ? (
-              <div className="space-y-6">
-                <OptionGroup
-                  title="Pilih Susu atau Mixer"
-                  hint="Tersedia opsi nabati bebas laktosa dan air soda tonic."
-                  options={byStep("milk")}
-                  selectedCode={config.milk}
-                  isDisabled={(c) => isHot && Boolean(c.visualMeta.icedOnly)}
-                  disabledReason="Khusus dingin"
-                  onSelect={(code) => updateConfig({ milk: code })}
-                />
-                {!isBlack && !isSparkling ? (
-                  <div>
-                    <p className="text-sm font-semibold text-[#1E1611]">
-                      Proporsi Susu
-                    </p>
-                    <p className="mt-0.5 text-xs text-[#5C4D42]">
-                      Atur seberapa dominan susu terhadap kopi.
-                    </p>
-                    <div className="mt-3 grid grid-cols-3 gap-2">
-                      {(
-                        [
-                          { val: "LIGHT", label: "Ringan", sub: "Kopi lebih terasa" },
-                          { val: "BALANCED", label: "Seimbang", sub: "Standar latte" },
-                          { val: "CREAMY", label: "Creamy", sub: "Susu lebih kaya" },
-                        ] as const
-                      ).map((opt) => (
-                        <button
-                          key={opt.val}
-                          type="button"
-                          onClick={() => updateConfig({ milkRatio: opt.val })}
-                          className={`min-h-16 rounded-[12px] border p-3 text-left transition-colors ${
-                            config.milkRatio === opt.val
-                              ? "border-[#A84A14] bg-[#F6E7DC]"
-                              : "border-[#E2D7C8] bg-[#FAF6F0] hover:bg-[#EFE8DC]"
-                          }`}
-                        >
-                          <span className="block text-xs font-semibold text-[#1E1611]">
-                            {opt.label}
-                          </span>
-                          <span className="mt-0.5 block text-[11px] text-[#5C4D42]">
-                            {opt.sub}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-              </div>
+              <OptionGroup
+                title="Pilih Pemanis & Karakter Rasa"
+                hint="Gunakan slider Level Kemanisan di panel gelas untuk mengatur takaran 0% hingga 100%."
+                options={byStep("syrup")}
+                selectedCode={config.syrup}
+                onSelect={(code) => updateConfig({ syrup: code })}
+              />
             ) : null}
 
             {activeStep === 3 ? (
               <div className="space-y-6">
-                <OptionGroup
-                  title="Pilih Sirup & Aroma"
-                  hint="Lapisan sirup terlihat di dasar gelas bening."
-                  options={byStep("syrup")}
-                  selectedCode={config.syrup}
-                  onSelect={(code) => updateConfig({ syrup: code })}
-                />
-                <OptionGroup
-                  title="Tingkat Kemanisan"
-                  hint="Atur takaran pemanis dari 0% hingga 100%."
-                  options={byStep("sweetness")}
-                  selectedCode={config.sweetness}
-                  onSelect={(code) => updateConfig({ sweetness: code })}
-                />
-              </div>
-            ) : null}
-
-            {activeStep === 4 ? (
-              <div className="space-y-6">
                 {!isHot ? (
                   <OptionGroup
                     title="Takaran Es Batu"
-                    hint="Hanya berlaku untuk minuman dingin."
+                    hint="Kubus es langsung terlihat di gelas Anda."
                     options={byStep("ice")}
                     selectedCode={config.ice}
                     onSelect={(code) => updateConfig({ ice: code })}
                   />
                 ) : (
-                  <div className="rounded-[12px] border border-[#E2D7C8] bg-[#FAF6F0] p-3.5 text-xs text-[#5C4D42]">
-                    Sajian cangkir panas aktif, sehingga opsi es batu dinonaktifkan otomatis.
+                  <div className="rounded-[12px] border border-[#D8DDD6] bg-[#F7F8F6] p-3.5 text-xs text-[#4B534D]">
+                    Cangkir panas aktif, sehingga opsi es batu dinonaktifkan otomatis.
                   </div>
                 )}
-
                 <OptionGroup
-                  title="Finishing & Foam"
-                  hint="Tambahan penutup di lapisan paling atas gelas."
+                  title="Topping & Foam"
+                  hint="Tambahkan Coffee Jelly kenyal di dasar gelas atau Sea Salt Cold Foam di puncak."
                   options={byStep("finishing")}
                   selectedCode={config.finishing}
                   isDisabled={(c) =>
@@ -558,12 +634,12 @@ export function CoffeeBuilderClient({
               </div>
             ) : null}
 
-            <div className="mt-6 flex items-center justify-between border-t border-[#EFE8DC] pt-4">
+            <div className="mt-6 flex items-center justify-between border-t border-[#EEF1EC] pt-4">
               <button
                 type="button"
                 disabled={activeStep === 0}
                 onClick={() => setActiveStep((s) => Math.max(0, s - 1))}
-                className="min-h-11 rounded-[10px] border border-[#D6C8B6] bg-white px-4 text-xs font-semibold text-[#1E1611] hover:bg-[#EFE8DC] disabled:opacity-40"
+                className="min-h-11 rounded-[10px] border border-[#D8DDD6] bg-white px-4 text-xs font-semibold text-[#141715] hover:bg-[#EEF1EC] disabled:opacity-40"
               >
                 Langkah Sebelumnya
               </button>
@@ -571,7 +647,7 @@ export function CoffeeBuilderClient({
                 <button
                   type="button"
                   onClick={() => setActiveStep((s) => Math.min(STEPS.length - 1, s + 1))}
-                  className="min-h-11 rounded-[10px] bg-[#1E1611] px-4 text-xs font-semibold text-white hover:bg-[#3A2D25]"
+                  className="min-h-11 rounded-[10px] bg-[#141715] px-4 text-xs font-semibold text-white hover:bg-[#2A302C]"
                 >
                   Langkah Berikutnya
                 </button>
@@ -580,7 +656,7 @@ export function CoffeeBuilderClient({
                   type="button"
                   disabled={hasUnavailableSelected}
                   onClick={handleAddToCart}
-                  className="min-h-11 rounded-[10px] bg-[#A84A14] px-5 text-xs font-semibold text-white hover:bg-[#9A3412] disabled:opacity-50"
+                  className="min-h-11 rounded-[10px] bg-[#1B4D3E] px-5 text-xs font-semibold text-white hover:bg-[#143B2F] disabled:opacity-50"
                 >
                   Selesai &amp; Masuk Keranjang
                 </button>
@@ -591,12 +667,12 @@ export function CoffeeBuilderClient({
       </div>
 
       {/* Sticky Mobile Action Bar */}
-      <div className="safe-bottom-bar fixed inset-x-0 bottom-0 z-30 border-t border-[#E2D7C8] bg-[#FAF6F0] px-4 pt-3 shadow-[0_-8px_24px_rgba(30,22,17,0.08)] lg:hidden">
+      <div className="safe-bottom-bar fixed inset-x-0 bottom-0 z-30 border-t border-[#D8DDD6] bg-[#F7F8F6] px-4 pt-3 shadow-[0_-8px_24px_rgba(20,23,21,0.08)] lg:hidden">
         <div className="mx-auto flex max-w-2xl items-center gap-2.5">
           <button
             type="button"
             onClick={handleSaveCard}
-            className="min-h-12 rounded-[10px] border border-[#D6C8B6] bg-white px-3.5 text-xs font-semibold text-[#1E1611]"
+            className="min-h-12 rounded-[10px] border border-[#D8DDD6] bg-white px-3.5 text-xs font-semibold text-[#141715]"
           >
             Simpan
           </button>
@@ -604,7 +680,7 @@ export function CoffeeBuilderClient({
             type="button"
             disabled={hasUnavailableSelected}
             onClick={handleAddToCart}
-            className="flex min-h-12 flex-1 items-center justify-between rounded-[10px] bg-[#A84A14] px-4 text-sm font-semibold text-white disabled:opacity-50"
+            className="flex min-h-12 flex-1 items-center justify-between rounded-[10px] bg-[#1B4D3E] px-4 text-sm font-semibold text-white disabled:opacity-50"
           >
             <span>Masukkan Keranjang</span>
             <span className="tabular-nums">{formatRupiah(totalPrice)}</span>
@@ -634,8 +710,8 @@ function OptionGroup({
 }) {
   return (
     <div>
-      <h2 className="font-display text-lg font-semibold text-[#1E1611]">{title}</h2>
-      <p className="mt-0.5 text-xs text-[#5C4D42]">{hint}</p>
+      <h2 className="font-display text-lg font-semibold text-[#141715]">{title}</h2>
+      <p className="mt-0.5 text-xs text-[#4B534D]">{hint}</p>
       <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {options.map((opt) => {
           const active = selectedCode === opt.code;
@@ -650,32 +726,32 @@ function OptionGroup({
               onClick={() => onSelect(opt.code)}
               className={`flex min-h-16 items-start justify-between gap-3 rounded-[12px] border p-3.5 text-left transition-colors ${
                 active
-                  ? "border-[#A84A14] bg-[#F6E7DC]"
-                  : "border-[#E2D7C8] bg-[#FAF6F0] hover:bg-[#EFE8DC]"
+                  ? "border-[#1B4D3E] bg-[#E4EFE9]"
+                  : "border-[#D8DDD6] bg-[#F7F8F6] hover:bg-[#EEF1EC]"
               } disabled:opacity-50`}
             >
               <div className="flex min-w-0 items-start gap-2.5">
                 {opt.visualHex !== "transparent" ? (
                   <span
-                    className="mt-1 h-4 w-4 shrink-0 rounded-full border border-[#1E1611]/20"
+                    className="mt-1 h-4 w-4 shrink-0 rounded-full border border-[#141715]/20"
                     style={{ backgroundColor: opt.visualHex }}
                     aria-hidden="true"
                   />
                 ) : null}
                 <div className="min-w-0">
-                  <span className="block text-sm font-semibold text-[#1E1611]">
+                  <span className="block text-sm font-semibold text-[#141715]">
                     {opt.name}
                   </span>
-                  <span className="mt-0.5 block text-xs text-[#5C4D42]">
+                  <span className="mt-0.5 block text-xs text-[#4B534D]">
                     {outOfStock
-                      ? "Stok habis dari dapur"
+                      ? "Stok habis dari bar"
                       : constrained
                         ? disabledReason
                         : opt.subtitle}
                   </span>
                 </div>
               </div>
-              <span className="shrink-0 tabular-nums text-xs font-semibold text-[#A84A14]">
+              <span className="shrink-0 tabular-nums text-xs font-semibold text-[#8C5225]">
                 {opt.priceDelta > 0 ? `+${formatRupiah(opt.priceDelta)}` : "Termasuk"}
               </span>
             </button>

@@ -121,7 +121,7 @@ export function CashierConsoleClient({
   }
 
   return (
-    <div className="min-h-dvh bg-[#FAF6F0] text-[#1E1611]">
+    <div className="min-h-dvh bg-[#F7F8F6] text-[#141715]">
       <StaffNavBar
         staffName={session.name}
         staffRole={session.role}

@@ -26,13 +26,13 @@ export interface PaymentAdapter {
 }
 
 function buildMockEmvcoQris(orderNumber: string, amount: number): string {
-  const merchant = "KALA SEDUH & DAPUR";
-  const city = "JAKARTA";
+  const merchant = "TEGUK KOPI WARUNG";
+  const city = "BOGOR";
   const amountStr = String(Math.round(amount));
   const raw = [
     "000201",
     "010212",
-    `26360011ID.KALASEDUH.WWW0115${orderNumber.slice(-15)}`,
+    `26360011ID.TEGUK.WWW0115${orderNumber.slice(-15)}`,
     "52045812",
     "5303360",
     `54${String(amountStr.length).padStart(2, "0")}${amountStr}`,

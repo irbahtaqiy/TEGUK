@@ -8,7 +8,7 @@ import type { CatalogMenuItem, PaymentStatus, SavedRecipeCard } from "@/lib/type
 import {
   BowlIcon,
   CoffeeCupIcon,
-  MenuIllustration,
+  MenuPhoto,
   ReceiptIcon,
 } from "@/components/icons/KalaIcons";
 import { ModalDialog } from "@/components/ui/ModalDialog";
@@ -123,7 +123,7 @@ export function TableMenuClient({
       selectedModifiers: selectedMods,
       visualKey: selectedItem.visualKey,
     });
-    showToast(`${selectedItem.name} ditambahkan ke keranjang.`);
+    showToast(`${selectedItem.name} masuk keranjang.`);
     setSelectedItem(null);
   }
 
@@ -146,14 +146,14 @@ export function TableMenuClient({
         clientId: `saved-bowl-${Date.now()}`,
         itemType: "CUSTOM_BOWL",
         station: "KITCHEN",
-        title: `Mangkuk Racik: ${card.name}`,
+        title: `Piring Warung: ${card.name}`,
         customRecipeName: card.name,
         unitPrice: card.estimatedPrice,
         quantity: 1,
         summaryLines: card.summary.split(" · "),
         bowlConfig: card.bowlConfig,
       });
-      showToast(`Mangkuk "${card.name}" masuk keranjang.`);
+      showToast(`Piring "${card.name}" masuk keranjang.`);
     }
   }
 
@@ -190,7 +190,7 @@ export function TableMenuClient({
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-4 top-20 z-40 rounded-[12px] border border-[#245B3F] bg-[#245B3F] px-4 py-2.5 text-sm font-semibold text-white shadow-lg"
+          className="fixed right-4 top-20 z-40 rounded-[12px] border border-[#1B4D3E] bg-[#1B4D3E] px-4 py-2.5 text-sm font-semibold text-white shadow-lg"
         >
           {toastMsg}
         </div>
@@ -200,22 +200,22 @@ export function TableMenuClient({
       {recentOrders.length > 0 ? (
         <section
           aria-label="Pesanan aktif meja ini"
-          className="mb-6 rounded-[14px] border border-[#D6C8B6] bg-[#EFE8DC] p-3.5"
+          className="mb-6 rounded-[14px] border border-[#D8DDD6] bg-[#EEF1EC] p-3.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#1E1611]">
-              <ReceiptIcon className="h-4 w-4 text-[#A84A14]" />
-              <span>Pesanan Terbaru di Meja Ini</span>
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#141715]">
+              <ReceiptIcon className="h-4 w-4 text-[#1B4D3E]" />
+              <span>Pesanan Aktif Meja Ini</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {recentOrders.slice(0, 3).map((ord) => (
                 <Link
                   key={ord.id}
                   href={`/m/${encodeURIComponent(tableCode)}/pesanan/${encodeURIComponent(ord.id)}?t=${encodeURIComponent(tableToken)}`}
-                  className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[#D6C8B6] bg-white px-3 text-xs font-semibold text-[#1E1611] hover:border-[#A84A14]"
+                  className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[#D8DDD6] bg-white px-3 text-xs font-semibold text-[#141715] hover:border-[#1B4D3E]"
                 >
                   <span>{ord.orderNumber}</span>
-                  <span className="text-[#5C4D42]">
+                  <span className="text-[#4B534D]">
                     ({PAYMENT_STATUS_LABEL[ord.paymentStatus]})
                   </span>
                 </Link>
@@ -225,71 +225,77 @@ export function TableMenuClient({
         </section>
       ) : null}
 
-      {/* Focal Point: Dual Interactive Lab Racik Entry */}
+      {/* Focal Point: Interactive Pour Studio & Warung Etalase with Real Photos */}
       <section aria-labelledby="lab-racik-heading">
-        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-          <div>
-            <h1
-              id="lab-racik-heading"
-              className="font-display text-[clamp(1.65rem,3.6vw,2.4rem)] font-semibold leading-tight text-[#1E1611]"
-            >
-              Lab Racik Interaktif
-            </h1>
-            <p className="mt-1 text-sm text-[#5C4D42]">
-              Mulai dari resep favorit barista dan chef, lalu ubah setiap lapisannya langsung di layar.
-            </p>
-          </div>
-        </div>
+        <h1
+          id="lab-racik-heading"
+          className="font-display text-[clamp(1.65rem,3.6vw,2.4rem)] font-semibold leading-tight text-[#141715]"
+        >
+          Studio Racik &amp; Etalase Warung
+        </h1>
+        <p className="mt-1 text-sm text-[#4B534D]">
+          Tuang kopi sesuai takaran sendiri atau susun piring lauk Nusantara langsung dari layar.
+        </p>
 
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           <Link
             href={coffeeLabHref}
-            className="group flex items-center justify-between gap-4 rounded-[16px] border border-[#D6C8B6] bg-[#1E1611] p-5 text-[#FAF6F0] transition-colors hover:border-[#A84A14]"
+            className="group flex items-center justify-between gap-4 rounded-[16px] border border-[#2A302C] bg-[#141715] p-5 text-[#F7F8F6] transition-colors hover:border-[#1B4D3E]"
           >
             <div className="min-w-0">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F59E0B]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C6884E]">
                 <CoffeeCupIcon className="h-4 w-4" />
-                <span>Barista Station</span>
+                <span>Barista Pour Studio</span>
               </span>
               <h2 className="mt-1.5 font-display text-xl font-semibold text-white sm:text-2xl">
                 Racik Kopi Sendiri
               </h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#D8CEC3]">
-                Pilih gelas, biji Nusantara, jumlah shot, jenis susu, gula aren, dan lihat profil
-                rasa sebelum dipesan.
+              <p className="mt-1.5 text-sm leading-relaxed text-[#CFD6CE]">
+                Geser takaran shot, susu oat-almond, gula aren, coffee jelly, dan aduk gelas
+                langsung.
               </p>
-              <span className="mt-4 inline-flex min-h-10 items-center rounded-[10px] bg-[#A84A14] px-4 text-xs font-semibold text-white group-hover:bg-[#9A3412]">
-                Buka Lab Racik Kopi
+              <span className="mt-4 inline-flex min-h-10 items-center rounded-[10px] bg-[#1B4D3E] px-4 text-xs font-semibold text-white group-hover:bg-[#236350]">
+                Buka Barista Studio
               </span>
             </div>
-            <div className="shrink-0">
-              <MenuIllustration visualKey="coffee-aren" className="h-24 w-24 sm:h-28 sm:w-28" />
-            </div>
+            <img
+              src="/images/menu/es-kopi-aren.jpg"
+              alt="Es Kopi Susu Gula Aren TEGUK"
+              width={112}
+              height={112}
+              fetchPriority="high"
+              className="h-24 w-24 shrink-0 rounded-[12px] border border-white/15 object-cover sm:h-28 sm:w-28"
+            />
           </Link>
 
           <Link
             href={bowlLabHref}
-            className="group flex items-center justify-between gap-4 rounded-[16px] border border-[#D6C8B6] bg-[#EFE8DC] p-5 text-[#1E1611] transition-colors hover:border-[#A84A14]"
+            className="group flex items-center justify-between gap-4 rounded-[16px] border border-[#D8DDD6] bg-[#EEF1EC] p-5 text-[#141715] transition-colors hover:border-[#1B4D3E]"
           >
             <div className="min-w-0">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#245B3F]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1B4D3E]">
                 <BowlIcon className="h-4 w-4" />
-                <span>Kitchen Station</span>
+                <span>Etalase Warung Modern</span>
               </span>
-              <h2 className="mt-1.5 font-display text-xl font-semibold text-[#1E1611] sm:text-2xl">
-                Racik Mangkuk Nusantara
+              <h2 className="mt-1.5 font-display text-xl font-semibold text-[#141715] sm:text-2xl">
+                Susun Piring Prasmanan
               </h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#5C4D42]">
-                Susun nasi daun jeruk atau bakmi, lauk protein, sambal favorit, level pedas, telur,
-                dan topping kriuk.
+              <p className="mt-1.5 text-sm leading-relaxed text-[#4B534D]">
+                Pilih nasi daun jeruk atau nasi merem melek, lauk cumi pete, ayam lengkuas,
+                sayur, dan sambal korek.
               </p>
-              <span className="mt-4 inline-flex min-h-10 items-center rounded-[10px] bg-[#1E1611] px-4 text-xs font-semibold text-white group-hover:bg-[#3A2D25]">
-                Buka Lab Racik Mangkuk
+              <span className="mt-4 inline-flex min-h-10 items-center rounded-[10px] bg-[#141715] px-4 text-xs font-semibold text-white group-hover:bg-[#2A302C]">
+                Buka Etalase Warung
               </span>
             </div>
-            <div className="shrink-0">
-              <MenuIllustration visualKey="bowl-matah" className="h-24 w-24 sm:h-28 sm:w-28" />
-            </div>
+            <img
+              src="/images/lauk/ayam-goreng-suwir.jpg"
+              alt="Etalase Lauk Warung TEGUK"
+              width={112}
+              height={112}
+              fetchPriority="high"
+              className="h-24 w-24 shrink-0 rounded-[12px] border border-[#D8DDD6] object-cover sm:h-28 sm:w-28"
+            />
           </Link>
         </div>
       </section>
@@ -299,7 +305,7 @@ export function TableMenuClient({
         <section className="mt-8" aria-labelledby="saved-recipes-heading">
           <h2
             id="saved-recipes-heading"
-            className="font-display text-lg font-semibold text-[#1E1611]"
+            className="font-display text-lg font-semibold text-[#141715]"
           >
             Kartu Resep Racikan Tersimpan
           </h2>
@@ -307,34 +313,34 @@ export function TableMenuClient({
             {savedRecipes.map((card) => (
               <div
                 key={card.id}
-                className="flex flex-col justify-between rounded-[14px] border border-[#E2D7C8] bg-white p-4"
+                className="flex flex-col justify-between rounded-[14px] border border-[#D8DDD6] bg-white p-4"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-[#EFE8DC] px-2.5 py-0.5 text-[11px] font-semibold text-[#5C4D42]">
-                      {card.builderType === "COFFEE" ? "Racik Kopi" : "Mangkuk Nusantara"}
+                    <span className="rounded-full bg-[#EEF1EC] px-2.5 py-0.5 text-[11px] font-semibold text-[#4B534D]">
+                      {card.builderType === "COFFEE" ? "Barista Studio" : "Etalase Warung"}
                     </span>
                     <button
                       type="button"
                       onClick={() => deleteRecipeCard(card.id)}
-                      className="text-xs font-medium text-[#7A6A5E] hover:text-[#B42318]"
+                      className="text-xs font-medium text-[#4B534D] hover:text-[#B42318]"
                     >
                       Hapus
                     </button>
                   </div>
-                  <h3 className="mt-2 font-display text-base font-semibold text-[#1E1611]">
+                  <h3 className="mt-2 font-display text-base font-semibold text-[#141715]">
                     {card.name}
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-[#5C4D42]">{card.summary}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-[#4B534D]">{card.summary}</p>
                 </div>
-                <div className="mt-3 flex items-center justify-between border-t border-[#EFE8DC] pt-3">
-                  <span className="tabular-nums text-sm font-semibold text-[#1E1611]">
+                <div className="mt-3 flex items-center justify-between border-t border-[#EEF1EC] pt-3">
+                  <span className="tabular-nums text-sm font-semibold text-[#8C5225]">
                     {formatRupiah(card.estimatedPrice)}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleReorderSavedRecipe(card)}
-                    className="min-h-10 rounded-[10px] bg-[#A84A14] px-3.5 text-xs font-semibold text-white hover:bg-[#9A3412]"
+                    className="min-h-10 rounded-[10px] bg-[#1B4D3E] px-3.5 text-xs font-semibold text-white hover:bg-[#143B2F]"
                   >
                     Pesan Lagi
                   </button>
@@ -345,18 +351,19 @@ export function TableMenuClient({
         </section>
       ) : null}
 
-      {/* Signature Menu Section */}
+      {/* Full Real-Photo Menu Catalog */}
       <section className="mt-10" aria-labelledby="signature-menu-heading">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2
               id="signature-menu-heading"
-              className="font-display text-2xl font-semibold text-[#1E1611]"
+              className="font-display text-2xl font-semibold text-[#141715]"
             >
-              Menu Signature Siap Pesan
+              Daftar Menu Lengkap TEGUK
             </h2>
-            <p className="mt-0.5 text-sm text-[#5C4D42]">
-              Pilihan andalan Kala Seduh &amp; Dapur untuk pesan cepat tanpa racik dari awal.
+            <p className="mt-0.5 text-sm text-[#4B534D]">
+              Seri Kopi Susu, Seri Oat &amp; Coldbrew, Bukan Kopi, Warung Nasi &amp; Mie, hingga
+              Cemilan.
             </p>
           </div>
 
@@ -369,8 +376,8 @@ export function TableMenuClient({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari kopi, bakmi, sambal..."
-              className="min-h-11 w-full rounded-[10px] border border-[#D6C8B6] bg-white px-3.5 text-sm text-[#1E1611]"
+              placeholder="Cari kopi, merem melek, cireng..."
+              className="min-h-11 w-full rounded-[10px] border border-[#D8DDD6] bg-white px-3.5 text-sm text-[#141715]"
             />
           </div>
         </div>
@@ -388,11 +395,11 @@ export function TableMenuClient({
             onClick={() => setActiveCategory("all")}
             className={`min-h-11 shrink-0 rounded-full px-4 text-xs font-semibold transition-colors ${
               activeCategory === "all"
-                ? "bg-[#1E1611] text-white"
-                : "border border-[#D6C8B6] bg-white text-[#1E1611] hover:bg-[#EFE8DC]"
+                ? "bg-[#141715] text-white"
+                : "border border-[#D8DDD6] bg-white text-[#141715] hover:bg-[#EEF1EC]"
             }`}
           >
-            Semua Menu
+            Semua Menu ({items.length})
           </button>
           {categories.map((cat) => (
             <button
@@ -403,8 +410,8 @@ export function TableMenuClient({
               onClick={() => setActiveCategory(cat.slug)}
               className={`min-h-11 shrink-0 rounded-full px-4 text-xs font-semibold transition-colors ${
                 activeCategory === cat.slug
-                  ? "bg-[#1E1611] text-white"
-                  : "border border-[#D6C8B6] bg-white text-[#1E1611] hover:bg-[#EFE8DC]"
+                  ? "bg-[#141715] text-white"
+                  : "border border-[#D8DDD6] bg-white text-[#141715] hover:bg-[#EEF1EC]"
               }`}
             >
               {cat.name}
@@ -412,13 +419,12 @@ export function TableMenuClient({
           ))}
         </div>
 
-        {/* Data States: Loading / Error / Empty / Grid */}
         {loading ? (
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, idx) => (
               <div
                 key={idx}
-                className="h-36 animate-pulse rounded-[14px] border border-[#E2D7C8] bg-[#EFE8DC]"
+                className="h-36 animate-pulse rounded-[14px] border border-[#D8DDD6] bg-[#EEF1EC]"
               />
             ))}
           </div>
@@ -437,12 +443,12 @@ export function TableMenuClient({
             </button>
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="mt-5 rounded-[14px] border border-dashed border-[#D6C8B6] bg-white p-8 text-center">
-            <p className="font-display text-lg font-semibold text-[#1E1611]">
+          <div className="mt-5 rounded-[14px] border border-dashed border-[#D8DDD6] bg-white p-8 text-center">
+            <p className="font-display text-lg font-semibold text-[#141715]">
               Menu tidak ditemukan
             </p>
-            <p className="mt-1 text-sm text-[#5C4D42]">
-              Coba kata kunci lain atau pilih kategori Semua Menu.
+            <p className="mt-1 text-sm text-[#4B534D]">
+              Coba kata kunci lain atau pilih tab Semua Menu.
             </p>
             <button
               type="button"
@@ -450,7 +456,7 @@ export function TableMenuClient({
                 setSearchQuery("");
                 setActiveCategory("all");
               }}
-              className="mt-4 min-h-11 rounded-[10px] border border-[#D6C8B6] bg-[#FAF6F0] px-4 text-xs font-semibold text-[#1E1611]"
+              className="mt-4 min-h-11 rounded-[10px] border border-[#D8DDD6] bg-[#F7F8F6] px-4 text-xs font-semibold text-[#141715]"
             >
               Tampilkan Semua Menu
             </button>
@@ -460,19 +466,23 @@ export function TableMenuClient({
             {filteredItems.map((item) => (
               <article
                 key={item.id}
-                className={`flex gap-3.5 rounded-[14px] border p-4 transition-colors ${
+                className={`flex gap-3.5 rounded-[14px] border p-3.5 transition-colors ${
                   item.isAvailable
-                    ? "border-[#E2D7C8] bg-white hover:border-[#C9B8A3]"
-                    : "border-[#E2D7C8] bg-[#F3EFE8] opacity-75"
+                    ? "border-[#D8DDD6] bg-white hover:border-[#1B4D3E]/50"
+                    : "border-[#D8DDD6] bg-[#EEF1EC] opacity-75"
                 }`}
               >
                 <div className="shrink-0">
-                  <MenuIllustration visualKey={item.visualKey} className="h-20 w-20" />
+                  <MenuPhoto
+                    src={item.visualKey}
+                    alt={item.name}
+                    className="h-24 w-24"
+                  />
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col justify-between">
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-sm font-semibold leading-snug text-[#1E1611]">
+                      <h3 className="text-sm font-semibold leading-snug text-[#141715]">
                         {item.name}
                       </h3>
                       {!item.isAvailable ? (
@@ -481,17 +491,17 @@ export function TableMenuClient({
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#5C4D42]">
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#4B534D]">
                       {item.description}
                     </p>
                   </div>
 
                   <div className="mt-3 flex items-center justify-between gap-2">
                     <div>
-                      <p className="tabular-nums text-sm font-semibold text-[#1E1611]">
+                      <p className="tabular-nums text-sm font-semibold text-[#8C5225]">
                         {formatRupiah(item.basePrice)}
                       </p>
-                      <p className="text-[11px] text-[#7A6A5E]">
+                      <p className="text-[11px] text-[#4B534D]">
                         ~{item.prepMinutes} menit
                       </p>
                     </div>
@@ -499,7 +509,7 @@ export function TableMenuClient({
                       type="button"
                       disabled={!item.isAvailable}
                       onClick={() => openItemModal(item)}
-                      className="min-h-11 rounded-[10px] border border-[#A84A14] bg-[#FAF6F0] px-3.5 text-xs font-semibold text-[#A84A14] transition-colors hover:bg-[#A84A14] hover:text-white disabled:border-[#D6C8B6] disabled:bg-[#EFE8DC] disabled:text-[#7A6A5E]"
+                      className="min-h-11 rounded-[10px] border border-[#1B4D3E] bg-[#F7F8F6] px-3.5 text-xs font-semibold text-[#1B4D3E] transition-colors hover:bg-[#1B4D3E] hover:text-white disabled:border-[#D8DDD6] disabled:bg-[#EEF1EC] disabled:text-[#4B534D]"
                     >
                       {item.isAvailable ? "Tambah" : "Stok Habis"}
                     </button>
@@ -516,13 +526,17 @@ export function TableMenuClient({
         open={Boolean(selectedItem)}
         onClose={() => setSelectedItem(null)}
         title={selectedItem?.name || "Detail Menu"}
-        subtitle={selectedItem ? `${selectedItem.categoryName} · ~${selectedItem.prepMinutes} menit` : undefined}
+        subtitle={
+          selectedItem
+            ? `${selectedItem.categoryName} · ~${selectedItem.prepMinutes} menit`
+            : undefined
+        }
         footer={
           selectedItem ? (
             <button
               type="button"
               onClick={handleAddSignatureFromModal}
-              className="flex min-h-12 w-full items-center justify-between rounded-[10px] bg-[#A84A14] px-4 text-sm font-semibold text-white hover:bg-[#9A3412]"
+              className="flex min-h-12 w-full items-center justify-between rounded-[10px] bg-[#1B4D3E] px-4 text-sm font-semibold text-white hover:bg-[#143B2F]"
             >
               <span>Masukkan ke Keranjang</span>
               <span className="tabular-nums">
@@ -534,21 +548,26 @@ export function TableMenuClient({
       >
         {selectedItem ? (
           <div className="space-y-5">
-            <div className="flex items-center gap-4 rounded-[14px] border border-[#E2D7C8] bg-white p-3.5">
-              <MenuIllustration visualKey={selectedItem.visualKey} className="h-20 w-20 shrink-0" />
-              <p className="text-sm leading-relaxed text-[#5C4D42]">
+            <div className="flex items-center gap-4 rounded-[14px] border border-[#D8DDD6] bg-white p-3.5">
+              <MenuPhoto
+                src={selectedItem.visualKey}
+                alt={selectedItem.name}
+                className="h-24 w-24 shrink-0"
+              />
+              <p className="text-sm leading-relaxed text-[#4B534D]">
                 {selectedItem.description}
               </p>
             </div>
 
             {selectedItem.modifiers.map((group) => (
               <fieldset key={group.key} className="space-y-2">
-                <legend className="text-xs font-semibold text-[#1E1611]">
+                <legend className="text-xs font-semibold text-[#141715]">
                   {group.label}
                 </legend>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {group.options.map((opt) => {
-                    const active = (selectedMods[group.key] || group.options[0]?.label) === opt.label;
+                    const active =
+                      (selectedMods[group.key] || group.options[0]?.label) === opt.label;
                     return (
                       <button
                         key={opt.label}
@@ -558,13 +577,13 @@ export function TableMenuClient({
                         }
                         className={`flex min-h-11 items-center justify-between rounded-[10px] border px-3.5 text-xs font-semibold transition-colors ${
                           active
-                            ? "border-[#A84A14] bg-[#F6E7DC] text-[#1E1611]"
-                            : "border-[#E2D7C8] bg-white text-[#1E1611] hover:bg-[#EFE8DC]"
+                            ? "border-[#1B4D3E] bg-[#E4EFE9] text-[#141715]"
+                            : "border-[#D8DDD6] bg-white text-[#141715] hover:bg-[#EEF1EC]"
                         }`}
                       >
                         <span>{opt.label}</span>
                         {opt.priceDelta > 0 ? (
-                          <span className="tabular-nums text-[#A84A14]">
+                          <span className="tabular-nums text-[#8C5225]">
                             +{formatRupiah(opt.priceDelta)}
                           </span>
                         ) : null}
@@ -575,14 +594,14 @@ export function TableMenuClient({
               </fieldset>
             ))}
 
-            <div className="flex items-center justify-between rounded-[14px] border border-[#E2D7C8] bg-white px-4 py-3">
-              <span className="text-sm font-semibold text-[#1E1611]">Jumlah</span>
+            <div className="flex items-center justify-between rounded-[14px] border border-[#D8DDD6] bg-white px-4 py-3">
+              <span className="text-sm font-semibold text-[#141715]">Jumlah</span>
               <div className="inline-flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setModalQty((q) => Math.max(1, q - 1))}
                   aria-label="Kurangi jumlah"
-                  className="flex h-11 w-11 items-center justify-center rounded-[10px] border border-[#D6C8B6] bg-[#FAF6F0] text-base font-semibold"
+                  className="flex h-11 w-11 items-center justify-center rounded-[10px] border border-[#D8DDD6] bg-[#F7F8F6] text-base font-semibold"
                 >
                   -
                 </button>
@@ -593,7 +612,7 @@ export function TableMenuClient({
                   type="button"
                   onClick={() => setModalQty((q) => Math.min(20, q + 1))}
                   aria-label="Tambah jumlah"
-                  className="flex h-11 w-11 items-center justify-center rounded-[10px] border border-[#D6C8B6] bg-[#FAF6F0] text-base font-semibold"
+                  className="flex h-11 w-11 items-center justify-center rounded-[10px] border border-[#D8DDD6] bg-[#F7F8F6] text-base font-semibold"
                 >
                   +
                 </button>

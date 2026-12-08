@@ -66,7 +66,7 @@ export async function compileOrderItemsServerSide(
 
     if (entry.itemType === "SIGNATURE") {
       if (!entry.menuItemId) {
-        throw new Error("Item menu signature tidak memiliki ID.");
+        throw new Error("Item menu tidak memiliki ID.");
       }
       const item = menuMap.get(entry.menuItemId);
       if (!item) {
@@ -88,7 +88,9 @@ export async function compileOrderItemsServerSide(
         if (opt) {
           modDelta += opt.priceDelta;
           const isSpiceAlert =
-            group.key === "spice" && opt.label.toLowerCase().includes("mantap");
+            group.key === "spice" &&
+            (opt.label.toLowerCase().includes("pedas") ||
+              opt.label.toLowerCase().includes("level 3"));
           instructions.push({
             label: group.label,
             value: opt.label,
@@ -114,7 +116,7 @@ export async function compileOrderItemsServerSide(
     if (entry.itemType === "CUSTOM_COFFEE") {
       const cfg = entry.coffeeConfig;
       if (!cfg) {
-        throw new Error("Konfigurasi Lab Racik Kopi tidak lengkap.");
+        throw new Error("Konfigurasi Barista Studio tidak lengkap.");
       }
 
       const vessel = compMap.get(cfg.vessel);
@@ -166,12 +168,19 @@ export async function compileOrderItemsServerSide(
         0
       );
 
-      const ratioLabel =
-        cfg.milkRatio === "LIGHT"
-          ? "Ringan"
-          : cfg.milkRatio === "CREAMY"
-            ? "Creamy"
-            : "Seimbang";
+      const ratioPct =
+        typeof cfg.milkRatioPct === "number"
+          ? `${cfg.milkRatioPct}%`
+          : cfg.milkRatio === "LIGHT"
+            ? "Ringan"
+            : cfg.milkRatio === "CREAMY"
+              ? "Creamy"
+              : "Seimbang";
+
+      const sweetLabel =
+        typeof cfg.sweetnessPct === "number"
+          ? `${cfg.sweetnessPct}%`
+          : sweetness!.name;
 
       const instructions: KitchenInstruction[] = [
         {
@@ -182,12 +191,12 @@ export async function compileOrderItemsServerSide(
         { label: "Biji & Shot", value: `${bean!.name}, ${shot!.name}` },
         {
           label: "Susu / Mixer",
-          value: milkMeta.isBlack ? milk!.name : `${milk!.name} (${ratioLabel})`,
+          value: milkMeta.isBlack ? milk!.name : `${milk!.name} (${ratioPct})`,
           tone: milkMeta.allergy ? "alert" : "normal",
         },
         {
           label: "Pemanis",
-          value: `${syrup!.name}, ${sweetness!.name}`,
+          value: `${syrup!.name} (${sweetLabel})`,
           tone: syrupMeta.allergy ? "alert" : "normal",
         },
       ];
@@ -197,9 +206,16 @@ export async function compileOrderItemsServerSide(
       }
       if (finishing!.code !== "finish_none") {
         instructions.push({
-          label: "Finishing",
+          label: "Topping / Foam",
           value: finishing!.name,
           tone: "accent",
+        });
+      }
+      if (cfg.stirred) {
+        instructions.push({
+          label: "Penyajian",
+          value: "Aduk rata sebelum disajikan",
+          tone: "normal",
         });
       }
       const allergies = [milkMeta.allergy, syrupMeta.allergy].filter(Boolean);
@@ -230,11 +246,12 @@ export async function compileOrderItemsServerSide(
     if (entry.itemType === "CUSTOM_BOWL") {
       const cfg = entry.bowlConfig;
       if (!cfg) {
-        throw new Error("Konfigurasi Lab Racik Mangkuk tidak lengkap.");
+        throw new Error("Konfigurasi Etalase Warung tidak lengkap.");
       }
 
       const base = compMap.get(cfg.base);
       const protein = compMap.get(cfg.protein);
+      const veg = cfg.veg ? compMap.get(cfg.veg) : compMap.get("veg_none");
       const sauce = compMap.get(cfg.sauce);
       const spice = compMap.get(cfg.spice);
       const egg = compMap.get(cfg.egg);
@@ -242,40 +259,52 @@ export async function compileOrderItemsServerSide(
       const toppings = uniqueToppings.map((code) => compMap.get(code));
 
       if (!base || !protein || !sauce || !spice || !egg || toppings.some((t) => !t)) {
-        throw new Error("Ada komponen mangkuk Nusantara yang tidak valid.");
+        throw new Error("Ada komponen piring Warung yang tidak valid.");
       }
 
-      const allSelected = [base, protein, sauce, spice, egg, ...toppings];
+      const allSelected = [base, protein, veg, sauce, spice, egg, ...toppings].filter(Boolean);
       for (const comp of allSelected) {
         if (comp && !comp.isAvailable) {
-          throw new Error(`Bahan mangkuk "${comp.name}" sedang habis.`);
+          throw new Error(`Lauk "${comp.name}" sedang habis.`);
         }
       }
 
-      const unitPrice = allSelected.reduce(
-        (sum, comp) => sum + (comp ? comp.priceDelta : 0),
-        0
-      );
+      const jumboExtra = cfg.portionSize === "JUMBO" ? 6000 : 0;
+      const unitPrice =
+        allSelected.reduce((sum, comp) => sum + (comp ? comp.priceDelta : 0), 0) +
+        jumboExtra;
 
       const spiceMeta = safeParseJson<{ level?: number }>(spice.visualMeta, {});
       const proteinMeta = safeParseJson<{ allergy?: string }>(protein.visualMeta, {});
       const sauceMeta = safeParseJson<{ allergy?: string }>(sauce.visualMeta, {});
 
       const instructions: KitchenInstruction[] = [
-        { label: "Base", value: base.name, tone: "accent" },
-        { label: "Protein", value: protein.name, tone: "accent" },
-        { label: "Saus / Sambal", value: sauce.name },
+        {
+          label: "Karbo",
+          value:
+            cfg.portionSize === "JUMBO" ? `${base.name} (Porsi Jumbo)` : base.name,
+          tone: "accent",
+        },
+        { label: "Lauk Utama", value: protein.name, tone: "accent" },
+      ];
+
+      if (veg && veg.code !== "veg_none") {
+        instructions.push({ label: "Sayur / Lauk 2", value: veg.name });
+      }
+
+      instructions.push(
+        { label: "Sambal / Saus", value: sauce.name },
         {
           label: "Level Pedas",
           value: spice.name,
           tone: (spiceMeta.level || 0) >= 2 ? "alert" : "normal",
         },
-        { label: "Telur", value: egg.name },
-      ];
+        { label: "Telur / Gorengan", value: egg.name }
+      );
 
       if (toppings.length > 0) {
         instructions.push({
-          label: "Topping",
+          label: "Pelengkap",
           value: toppings.map((t) => t!.name).join(", "),
         });
       }
@@ -296,8 +325,8 @@ export async function compileOrderItemsServerSide(
         itemType: "CUSTOM_BOWL",
         menuItemId: null,
         title: recipeName
-          ? `Mangkuk Racik: ${recipeName}`
-          : `Mangkuk ${protein.name}`,
+          ? `Piring Warung: ${recipeName}`
+          : `Piring ${protein.name}`,
         customRecipeName: recipeName,
         recipeSnapshotJson: JSON.stringify(cfg),
         kitchenInstructionsJson: JSON.stringify(instructions),

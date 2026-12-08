@@ -82,7 +82,7 @@ export function ServiceCallModal({
     >
       {sentMessage ? (
         <div className="space-y-4">
-          <div className="rounded-[14px] border border-[#245B3F] bg-[#E3F0E8] p-4 text-sm font-medium text-[#1E1611]">
+          <div className="rounded-[14px] border border-[#1B4D3E] bg-[#E4EFE9] p-4 text-sm font-medium text-[#141715]">
             {sentMessage}
           </div>
           <button
@@ -91,7 +91,7 @@ export function ServiceCallModal({
               setSentMessage(null);
               onClose();
             }}
-            className="min-h-11 w-full rounded-[10px] bg-[#1E1611] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#3A2D25]"
+            className="min-h-11 w-full rounded-[10px] bg-[#141715] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#2A302C]"
           >
             Selesai
           </button>
@@ -108,16 +108,16 @@ export function ServiceCallModal({
                   onClick={() => setSelected(reqType)}
                   className={`flex min-h-12 items-center justify-between rounded-[10px] border px-4 py-2.5 text-left text-sm font-semibold transition-colors ${
                     active
-                      ? "border-[#A84A14] bg-[#F6E7DC] text-[#1E1611]"
-                      : "border-[#E2D7C8] bg-white text-[#1E1611] hover:bg-[#EFE8DC]"
+                      ? "border-[#1B4D3E] bg-[#E4EFE9] text-[#141715]"
+                      : "border-[#D8DDD6] bg-white text-[#141715] hover:bg-[#EEF1EC]"
                   }`}
                 >
                   <span>{SERVICE_REQUEST_LABEL[reqType]}</span>
                   <span
                     className={`h-4 w-4 rounded-full border-2 ${
                       active
-                        ? "border-[#A84A14] bg-[#A84A14]"
-                        : "border-[#B8AA99] bg-transparent"
+                        ? "border-[#1B4D3E] bg-[#1B4D3E]"
+                        : "border-[#B4BDB3] bg-transparent"
                     }`}
                   />
                 </button>
@@ -128,7 +128,7 @@ export function ServiceCallModal({
           <div>
             <label
               htmlFor="service-call-note"
-              className="block text-xs font-semibold text-[#1E1611]"
+              className="block text-xs font-semibold text-[#141715]"
             >
               Catatan tambahan (opsional)
             </label>
@@ -139,7 +139,7 @@ export function ServiceCallModal({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Contoh: Butuh 2 sendok dan 1 sedotan"
-              className="mt-1.5 min-h-11 w-full rounded-[10px] border border-[#D6C8B6] bg-white px-3.5 text-sm text-[#1E1611]"
+              className="mt-1.5 min-h-11 w-full rounded-[10px] border border-[#D8DDD6] bg-white px-3.5 text-sm text-[#141715]"
             />
           </div>
 
@@ -152,7 +152,7 @@ export function ServiceCallModal({
           <button
             type="submit"
             disabled={sending}
-            className="min-h-12 w-full rounded-[10px] bg-[#A84A14] px-4 py-3 text-sm font-semibold text-white hover:bg-[#9A3412] disabled:opacity-60"
+            className="min-h-12 w-full rounded-[10px] bg-[#1B4D3E] px-4 py-3 text-sm font-semibold text-white hover:bg-[#143B2F] disabled:opacity-60"
           >
             {sending ? "Mengirim ke staf..." : "Kirim Permintaan ke Staf"}
           </button>

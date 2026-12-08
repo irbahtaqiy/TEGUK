@@ -136,7 +136,10 @@ export function AdminConsoleClient({
         description: newMenuDesc,
         station: newMenuStation,
         basePrice: Number(newMenuPrice),
-        visualKey: newMenuStation === "BARISTA" ? "coffee-aren" : "bowl-matah",
+        visualKey:
+          newMenuStation === "BARISTA"
+            ? "/images/menu/es-kopi-aren.jpg"
+            : "/images/menu/nasi-merem-melek.jpg",
       }),
     });
     const out = await res.json();
@@ -187,12 +190,12 @@ export function AdminConsoleClient({
   function downloadQrImage(qrDataUrl: string, code: string) {
     const link = document.createElement("a");
     link.href = qrDataUrl;
-    link.download = `QR-Kala-${code}.png`;
+    link.download = `QR-TEGUK-${code}.png`;
     link.click();
   }
 
   return (
-    <div className="min-h-dvh bg-[#FAF6F0] text-[#1E1611]">
+    <div className="min-h-dvh bg-[#F7F8F6] text-[#141715]">
       <StaffNavBar staffName={session.name} staffRole={session.role} />
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
@@ -237,9 +240,9 @@ export function AdminConsoleClient({
               aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`min-h-11 rounded-[10px] px-4 text-xs font-semibold transition-colors ${
-                activeTab === tab.id
-                  ? "bg-[#A84A14] text-white"
-                  : "border border-[#D6C8B6] bg-white text-[#1E1611] hover:bg-[#EFE8DC]"
+                  activeTab === tab.id
+                    ? "bg-[#1B4D3E] text-white"
+                    : "border border-[#D8DDD6] bg-white text-[#141715] hover:bg-[#EEF1EC]"
               }`}
             >
               {tab.label}

@@ -28,10 +28,13 @@ const createOrderSchema = z.object({
             shot: z.string(),
             milk: z.string(),
             milkRatio: z.enum(["LIGHT", "BALANCED", "CREAMY"]),
+            milkRatioPct: z.number().min(0).max(100).optional(),
             syrup: z.string(),
             sweetness: z.string(),
+            sweetnessPct: z.number().min(0).max(100).optional(),
             ice: z.string(),
             finishing: z.string(),
+            stirred: z.boolean().optional(),
             customName: z.string().max(48).optional(),
           })
           .optional(),
@@ -39,10 +42,12 @@ const createOrderSchema = z.object({
           .object({
             base: z.string(),
             protein: z.string(),
+            veg: z.string().optional(),
             sauce: z.string(),
             spice: z.string(),
             egg: z.string(),
             toppings: z.array(z.string()),
+            portionSize: z.enum(["REGULER", "JUMBO"]).optional(),
             customName: z.string().max(48).optional(),
           })
           .optional(),
@@ -57,7 +62,7 @@ function makeOrderNumber(): string {
   const m = String(now.getMonth() + 1).padStart(2, "0");
   const d = String(now.getDate()).padStart(2, "0");
   const rand = crypto.randomBytes(2).toString("hex").toUpperCase();
-  return `KSD-${y}${m}${d}-${rand}`;
+  return `TGK-${y}${m}${d}-${rand}`;
 }
 
 export async function POST(req: NextRequest) {
@@ -117,7 +122,7 @@ export async function POST(req: NextRequest) {
       qrisDataUrl = await QRCode.toDataURL(charge.qrisPayload, {
         width: 320,
         margin: 2,
-        color: { dark: "#1E1611", light: "#FFFFFF" },
+        color: { dark: "#141715", light: "#FFFFFF" },
       });
     }
 

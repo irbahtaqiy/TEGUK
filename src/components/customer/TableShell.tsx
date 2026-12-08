@@ -64,7 +64,7 @@ function TableShellInner({
       } catch {
         if (!active) return;
         setVerifyState("invalid");
-        setVerifyError("Gagal memverifikasi meja. Periksa jaringan Wi-Fi kafe Anda.");
+        setVerifyError("Gagal memverifikasi meja. Periksa jaringan Wi-Fi Anda.");
       }
     }
     verify();
@@ -80,10 +80,10 @@ function TableShellInner({
 
   if (verifyState === "loading") {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center bg-[#FAF6F0] px-4 text-center">
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-[#F7F8F6] px-4 text-center">
         <KalaLogo />
-        <p className="mt-5 text-sm font-medium text-[#5C4D42]">
-          Memverifikasi sesi QR untuk {table.name}...
+        <p className="mt-5 text-sm font-medium text-[#4B534D]">
+          Menghubungkan ke {table.name}...
         </p>
       </div>
     );
@@ -91,34 +91,34 @@ function TableShellInner({
 
   if (verifyState === "invalid") {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center bg-[#FAF6F0] px-4 py-10 text-center">
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-[#F7F8F6] px-4 py-10 text-center">
         <KalaLogo />
-        <h1 className="mt-6 font-display text-2xl font-semibold text-[#1E1611]">
+        <h1 className="mt-6 font-display text-2xl font-semibold text-[#141715]">
           Sesi QR Meja Tidak Valid
         </h1>
-        <p className="mt-2 max-w-md text-sm leading-relaxed text-[#5C4D42]">
+        <p className="mt-2 max-w-md text-sm leading-relaxed text-[#4B534D]">
           {verifyError}
         </p>
         <Link
           href="/"
-          className="mt-6 inline-flex min-h-11 items-center rounded-[10px] bg-[#A84A14] px-5 text-sm font-semibold text-white hover:bg-[#9A3412]"
+          className="mt-6 inline-flex min-h-11 items-center rounded-[10px] bg-[#1B4D3E] px-5 text-sm font-semibold text-white hover:bg-[#143B2F]"
         >
-          Pilih Meja dari Beranda Demo
+          Kembali ke Beranda TEGUK
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="min-h-dvh bg-[#FAF6F0] text-[#1E1611]">
-      <header className="sticky top-0 z-30 border-b border-[#E2D7C8] bg-[#FAF6F0]/95 backdrop-blur-sm">
+    <div className="min-h-dvh bg-[#F7F8F6] text-[#141715]">
+      <header className="sticky top-0 z-30 border-b border-[#D8DDD6] bg-[#F7F8F6]/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <Link href={menuHref} className="shrink-0">
               <KalaLogo compact />
             </Link>
-            <span className="hidden h-5 w-px bg-[#D6C8B6] sm:inline-block" aria-hidden="true" />
-            <span className="hidden rounded-full border border-[#D6C8B6] bg-[#EFE8DC] px-3 py-1 text-xs font-semibold text-[#1E1611] sm:inline-flex">
+            <span className="hidden h-5 w-px bg-[#D8DDD6] sm:inline-block" aria-hidden="true" />
+            <span className="hidden rounded-full border border-[#D8DDD6] bg-[#EEF1EC] px-3 py-1 text-xs font-semibold text-[#141715] sm:inline-flex">
               {table.name} · {table.area}
             </span>
           </div>
@@ -128,9 +128,9 @@ function TableShellInner({
               type="button"
               onClick={() => setServiceOpen(true)}
               aria-label="Panggil pelayan ke meja"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-[#D6C8B6] bg-white px-3 text-xs font-semibold text-[#1E1611] transition-colors hover:bg-[#EFE8DC]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-[#D8DDD6] bg-white px-3 text-xs font-semibold text-[#141715] transition-colors hover:bg-[#EEF1EC]"
             >
-              <BellServiceIcon className="h-4 w-4 text-[#A84A14]" />
+              <BellServiceIcon className="h-4 w-4 text-[#1B4D3E]" />
               <span className="hidden sm:inline">Panggil Pelayan</span>
             </button>
 
@@ -139,7 +139,7 @@ function TableShellInner({
                 type="button"
                 onClick={() => setCartOpen(true)}
                 aria-label={`Buka keranjang berisi ${itemCount} item`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[#1E1611] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#3A2D25]"
+                className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[#141715] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#2A302C]"
               >
                 <CartBagIcon className="h-4 w-4" />
                 <span className="tabular-nums">{itemCount}</span>
@@ -147,7 +147,7 @@ function TableShellInner({
             ) : null}
           </div>
         </div>
-        <div className="border-t border-[#EFE8DC] bg-[#F5EFE6] px-4 py-1.5 text-xs font-semibold text-[#5C4D42] sm:hidden">
+        <div className="border-t border-[#E6EAE4] bg-[#EEF1EC] px-4 py-1.5 text-xs font-semibold text-[#4B534D] sm:hidden">
           {table.name} · {table.area} ({table.code})
         </div>
       </header>
@@ -156,14 +156,13 @@ function TableShellInner({
         {children}
       </main>
 
-      {/* Floating mobile-friendly checkout bar on catalog view when cart has items */}
       {itemCount > 0 && !isTrackerPage && !isBuilderPage ? (
-        <div className="safe-bottom-bar fixed inset-x-0 bottom-0 z-30 border-t border-[#E2D7C8] bg-[#FAF6F0] px-4 pt-3 shadow-[0_-8px_24px_rgba(30,22,17,0.08)]">
+        <div className="safe-bottom-bar fixed inset-x-0 bottom-0 z-30 border-t border-[#D8DDD6] bg-[#F7F8F6] px-4 pt-3 shadow-[0_-8px_24px_rgba(20,23,21,0.08)]">
           <div className="mx-auto max-w-2xl">
             <button
               type="button"
               onClick={() => setCartOpen(true)}
-              className="flex min-h-12 w-full items-center justify-between rounded-[12px] bg-[#A84A14] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#9A3412]"
+              className="flex min-h-12 w-full items-center justify-between rounded-[12px] bg-[#1B4D3E] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#143B2F]"
             >
               <span className="inline-flex items-center gap-2">
                 <CartBagIcon className="h-5 w-5" />

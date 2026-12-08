@@ -18,15 +18,15 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Kala Seduh & Dapur | Pesan Meja & Lab Racik Nusantara",
+  title: "TEGUK | Kopi & Warung Tropis",
   description:
-    "Sistem pemesanan QR meja untuk kedai kopi dan dapur Nusantara modern dengan Lab Racik Kopi dan Mangkuk interaktif.",
+    "Pesan langsung dari meja, racik kopi di Barista Studio, dan susun piring lauk Nusantara di Etalase Warung TEGUK.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#FAF6F0",
+  themeColor: "#F7F8F6",
 };
 
 export default function RootLayout({
@@ -36,7 +36,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id" className={`${fraunces.variable} ${jakarta.variable}`}>
-      <body className="min-h-dvh bg-[#FAF6F0] text-[#1E1611] antialiased selection:bg-[#A84A14] selection:text-white">
+      <body className="min-h-dvh bg-[#F7F8F6] text-[#141715] antialiased selection:bg-[#1B4D3E] selection:text-white">
         <MotionRoot>{children}</MotionRoot>
       </body>
     </html>

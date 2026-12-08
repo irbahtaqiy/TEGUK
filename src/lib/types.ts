@@ -67,7 +67,7 @@ export interface BuilderPresetDTO {
   code: string;
   name: string;
   tagline: string;
-  componentCodes: Record<string, string | string[]>;
+  componentCodes: Record<string, string | string[] | number | boolean>;
   sortOrder: number;
 }
 
@@ -77,20 +77,25 @@ export interface CoffeeRecipeConfig {
   shot: string;
   milk: string;
   milkRatio: "LIGHT" | "BALANCED" | "CREAMY";
+  milkRatioPct?: number;
   syrup: string;
   sweetness: string;
+  sweetnessPct?: number;
   ice: string;
   finishing: string;
+  stirred?: boolean;
   customName?: string;
 }
 
 export interface BowlRecipeConfig {
   base: string;
   protein: string;
+  veg?: string;
   sauce: string;
   spice: string;
   egg: string;
   toppings: string[];
+  portionSize?: "REGULER" | "JUMBO";
   customName?: string;
 }
 

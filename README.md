@@ -1,6 +1,13 @@
-# Kala Seduh & Dapur
+# TEGUK (Kopi & Warung Tropis)
 
-Sistem pemesanan QR meja berbasis web (PWA) dan konsol operasional untuk kedai kopi sekaligus restoran Nusantara modern, dilengkapi **Lab Racik Kopi** dan **Lab Racik Mangkuk Nusantara** berbasis visual 2D SVG interaktif.
+Platform pemesanan QR meja dan konsol operasional full-stack untuk kedai kopi dan warung Nusantara modern bergaya arsitektur rumah kaca tropis, dilengkapi **Barista Pour Studio** (kanvas fisika tuang espresso, slider rasio 1:1, dan aksi aduk gelas) serta **Etalase Warung Modern** (susun piring prasmanan dengan fotografi lauk nyata).
+
+## Fitur Utama
+- **Katalog Menu Lengkap (28 Menu):** Seri Kopi Susu, Seri Oat & Coldbrew, Bukan Kopi & Mocktail, Warung Nasi Merem Melek & Mie, serta Cemilan Teman Ngopi, lengkap dengan fotografi produk lokal di `public/images/`.
+- **Barista Pour Studio (`/m/[tableCode]/racik-kopi`):** Kanvas 60fps tuang espresso dari spout, kubus es mengapung, Coffee Jelly, Sea Salt Cold Foam, slider rasio susu/manis/shot, tombol Aduk Gelas, Taste Profile Radar, dan Kartu Resep tersimpan.
+- **Etalase Warung Modern (`/m/[tableCode]/racik-mangkuk`):** Piring keramik beralas daun pisang dengan foto overhead lauk Nusantara nyata, porsi Reguler/Jumbo, level pedas 0 sampai 3, dan profil rasa.
+- **QRIS Payment Adapter & Live Tracker:** QRIS dinamis dengan countdown, unduh QR, fallback polling, webhook Midtrans Core API (`SHA-512`), opsi Bayar di Kasir, serta tracker status real-time per station (Barista & Kitchen) via SSE.
+- **Operasional Staf (`/staff`):** Login PIN berbasis peran, Konsol Kasir & Floor, KDS Barista, KDS Kitchen, dan Panel Admin + Generator QR Meja dengan rotasi token HMAC.
 
 ## Menjalankan Lokal
 
@@ -10,23 +17,4 @@ npm run db:setup
 npm run dev
 ```
 
-Buka `http://localhost:3000`. Pilih meja dari beranda untuk simulasi scan QR, atau masuk ke `/staff` untuk konsol operasional.
-
-## PIN Staf Bawaan (Pengujian Lokal)
-
-- **Admin / Pemilik (`/staff/admin`):** `1111`
-- **Kasir & Floor (`/staff/cashier`):** `2222`
-- **KDS Barista (`/staff/kds/barista`):** `3333`
-- **KDS Kitchen (`/staff/kds/kitchen`):** `4444`
-
-## Mengaktifkan Midtrans Core API QRIS
-
-Secara default `.env` menggunakan `PAYMENT_PROVIDER="MOCK_QRIS"` agar seluruh alur QRIS, settlement, dan tiket KDS dapat diuji lokal tanpa akun payment gateway. Untuk beralih ke Midtrans Sandbox atau Produksi:
-
-1. Isi `PAYMENT_PROVIDER="MIDTRANS_CORE"` dan `MIDTRANS_SERVER_KEY="SB-Mid-server-..."` di `.env`.
-2. Atur `MIDTRANS_IS_PRODUCTION="false"` untuk sandbox atau `"true"` untuk produksi.
-3. Arahkan Payment Notification URL di dashboard Midtrans ke `POST /api/webhooks/midtrans`.
-
-## Migrasi Database ke PostgreSQL
-
-Ubah `provider = "postgresql"` pada `prisma/schema.prisma`, arahkan `DATABASE_URL` ke PostgreSQL, lalu jalankan `npx prisma db push && npm run db:seed`.
+Buka `http://localhost:3000`. Akses portal staf melalui `/staff` dengan PIN bawaan lokal: Admin (`1111`), Kasir (`2222`), Barista (`3333`), Kitchen (`4444`).

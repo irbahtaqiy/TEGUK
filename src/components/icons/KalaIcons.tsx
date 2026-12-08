@@ -4,6 +4,7 @@ interface IconProps {
   className?: string;
 }
 
+/* Cap Lingkaran Botani & Biji Kopi emblem for TEGUK (user-approved in R-23). */
 export function KalaLogo({
   compact = false,
   inverted = false,
@@ -11,63 +12,58 @@ export function KalaLogo({
   compact?: boolean;
   inverted?: boolean;
 }) {
-  const ink = inverted ? "#F4F5F6" : "#1E1611";
-  const muted = inverted ? "#9CA3AF" : "#5C4D42";
-  const accent = inverted ? "#F59E0B" : "#A84A14";
+  const ink = inverted ? "#F4F5F6" : "#141715";
+  const muted = inverted ? "#9CA3AF" : "#4B534D";
+  const sealBg = inverted ? "#1B4D3E" : "#1B4D3E";
+  const sealRing = inverted ? "#2E343B" : "#141715";
 
   return (
     <span className="inline-flex items-center gap-2.5">
       <svg
-        width="34"
-        height="34"
-        viewBox="0 0 36 36"
+        width="38"
+        height="38"
+        viewBox="0 0 40 40"
         fill="none"
         aria-hidden="true"
         className="shrink-0"
       >
-        <rect
-          x="1.5"
-          y="1.5"
-          width="33"
-          height="33"
-          rx="10"
-          fill={inverted ? "#1B1F23" : "#EFE8DC"}
-          stroke={inverted ? "#2E343B" : "#D6C8B6"}
-          strokeWidth="1.5"
+        <circle cx="20" cy="20" r="18.5" fill={sealBg} stroke={sealRing} strokeWidth="1.4" />
+        <circle cx="20" cy="20" r="15.2" stroke="#E4EFE9" strokeOpacity="0.35" strokeWidth="1" />
+        <path
+          d="M12 24.8C12 17.2 17.2 12 24.6 11.4C24.6 18.6 20.4 24.8 12 24.8Z"
+          fill="#E4EFE9"
         />
         <path
-          d="M11 14H22.5V20.5C22.5 23.8137 19.8137 26.5 16.5 26.5H17C13.6863 26.5 11 23.8137 11 20.5V14Z"
-          fill={accent}
-        />
-        <path
-          d="M22.5 15.75H24.25C25.7688 15.75 27 16.9812 27 18.5C27 20.0188 25.7688 21.25 24.25 21.25H22.5"
-          stroke={ink}
-          strokeWidth="2"
+          d="M12.6 24.2C16.2 20.6 19.6 17 23.8 12.1"
+          stroke="#1B4D3E"
+          strokeWidth="1.6"
           strokeLinecap="round"
         />
-        <path
-          d="M14.2 10.7C14.2 9.4 15.2 9.2 15.2 8M18.6 10.7C18.6 9.4 19.6 9.2 19.6 8"
-          stroke={ink}
-          strokeWidth="1.7"
-          strokeLinecap="round"
+        <ellipse
+          cx="24.8"
+          cy="24.6"
+          rx="4.3"
+          ry="5.6"
+          transform="rotate(-24 24.8 24.6)"
+          fill="#C6884E"
         />
         <path
-          d="M10 28.5H24"
-          stroke={ink}
-          strokeWidth="1.8"
+          d="M23.1 20.1C24.5 22.8 24.9 25.5 26.5 28.8"
+          stroke="#141715"
+          strokeWidth="1.4"
           strokeLinecap="round"
         />
       </svg>
       <span className="flex flex-col leading-none">
         <span
-          className="font-display text-base font-semibold tracking-tight"
+          className="font-display text-lg font-bold tracking-[0.06em]"
           style={{ color: ink }}
         >
-          Kala Seduh &amp; Dapur
+          TEGUK
         </span>
         {!compact ? (
           <span className="mt-0.5 text-[11px] font-medium" style={{ color: muted }}>
-            Kopi &amp; Dapur Nusantara
+            Kopi &amp; Warung Tropis
           </span>
         ) : null}
       </span>
@@ -226,166 +222,27 @@ export function ReceiptIcon({ className = "h-5 w-5" }: IconProps) {
   );
 }
 
-export function MenuIllustration({
-  visualKey,
-  className = "h-20 w-20",
+export function MenuPhoto({
+  src,
+  alt,
+  className = "h-24 w-24",
+  priority = false,
 }: {
-  visualKey: string;
+  src: string;
+  alt: string;
   className?: string;
+  priority?: boolean;
 }) {
-  if (visualKey.startsWith("coffee-") || visualKey.startsWith("drink-")) {
-    const palettes: Record<
-      string,
-      { bg: string; liquid: string; layer: string; garnish: string; iced: boolean }
-    > = {
-      "coffee-aren": {
-        bg: "#F3E7D8",
-        liquid: "#D9B996",
-        layer: "#7C350D",
-        garnish: "#FFF8F0",
-        iced: true,
-      },
-      "coffee-tonic": {
-        bg: "#E9F0EC",
-        liquid: "#DCEAE7",
-        layer: "#3E1F10",
-        garnish: "#82B366",
-        iced: true,
-      },
-      "coffee-pandan": {
-        bg: "#E8F0E8",
-        liquid: "#E9DFC9",
-        layer: "#4E8255",
-        garnish: "#FBF7F0",
-        iced: true,
-      },
-      "coffee-v60": {
-        bg: "#F2E6DA",
-        liquid: "#5A2811",
-        layer: "#3C1A0B",
-        garnish: "#D9B38C",
-        iced: false,
-      },
-      "drink-matcha": {
-        bg: "#E6EFE5",
-        liquid: "#F2ECE0",
-        layer: "#5B8A47",
-        garnish: "#3D6A32",
-        iced: true,
-      },
-      "drink-tehtarik": {
-        bg: "#F3E4D5",
-        liquid: "#C87D42",
-        layer: "#9A5222",
-        garnish: "#F8EFE2",
-        iced: false,
-      },
-      "drink-asam": {
-        bg: "#F4E8DA",
-        liquid: "#B85C24",
-        layer: "#873812",
-        garnish: "#4D8A4E",
-        iced: true,
-      },
-    };
-    const p = palettes[visualKey] || palettes["coffee-aren"];
-    return (
-      <svg viewBox="0 0 96 96" className={className} aria-hidden="true">
-        <rect width="96" height="96" rx="14" fill={p.bg} />
-        <ellipse cx="48" cy="79" rx="22" ry="5" fill="#1E1611" opacity="0.1" />
-        <path
-          d="M31 24H65L60.5 74C60.2 76.8 57.9 79 55 79H41C38.1 79 35.8 76.8 35.5 74L31 24Z"
-          fill="#FFFFFF"
-          fillOpacity="0.72"
-          stroke="#1E1611"
-          strokeOpacity="0.22"
-          strokeWidth="1.6"
-        />
-        <path
-          d="M33.3 38H62.7L60 72.5C59.8 74.8 57.9 76.5 55.5 76.5H40.5C38.1 76.5 36.2 74.8 36 72.5L33.3 38Z"
-          fill={p.liquid}
-        />
-        <path
-          d="M35.2 61H60.8L60 72.5C59.8 74.8 57.9 76.5 55.5 76.5H40.5C38.1 76.5 36.2 74.8 36 72.5L35.2 61Z"
-          fill={p.layer}
-          opacity="0.92"
-        />
-        {p.iced ? (
-          <>
-            <rect
-              x="38"
-              y="32"
-              width="10"
-              height="10"
-              rx="2.5"
-              transform="rotate(-8 38 32)"
-              fill="#FFFFFF"
-              fillOpacity="0.65"
-            />
-            <rect
-              x="49"
-              y="35"
-              width="9"
-              height="9"
-              rx="2.5"
-              transform="rotate(11 49 35)"
-              fill="#FFFFFF"
-              fillOpacity="0.58"
-            />
-          </>
-        ) : (
-          <path
-            d="M42 18C42 15 44.5 14.5 44.5 12M52 18C52 15 54.5 14.5 54.5 12"
-            stroke="#5C4D42"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          />
-        )}
-        <circle cx="56" cy="36" r="4" fill={p.garnish} opacity="0.88" />
-      </svg>
-    );
-  }
-
-  if (visualKey.startsWith("bowl-")) {
-    const bowlPalettes: Record<
-      string,
-      { bg: string; base: string; protein: string; sauce: string }
-    > = {
-      "bowl-matah": { bg: "#F4E9DB", base: "#F2ECD9", protein: "#D69C4E", sauce: "#D94A2B" },
-      "bowl-empal": { bg: "#F2E5D7", base: "#FAF6EE", protein: "#6D341C", sauce: "#B5281C" },
-      "bowl-bakmi": { bg: "#F5E9D6", base: "#E8C670", protein: "#B8742B", sauce: "#A62014" },
-      "bowl-dori": { bg: "#F4EAD9", base: "#FAF6EE", protein: "#D49B47", sauce: "#E3A72F" },
-    };
-    const b = bowlPalettes[visualKey] || bowlPalettes["bowl-matah"];
-    return (
-      <svg viewBox="0 0 96 96" className={className} aria-hidden="true">
-        <rect width="96" height="96" rx="14" fill={b.bg} />
-        <circle cx="48" cy="49" r="32" fill="#1E1611" opacity="0.08" />
-        <circle cx="48" cy="48" r="31" fill="#FBF8F3" stroke="#C9B8A3" strokeWidth="2.5" />
-        <circle cx="48" cy="48" r="26" fill={b.base} />
-        <path
-          d="M27 46C31 35 44 30 55 34C61 36 65 42 64 49C55 52 38 54 27 46Z"
-          fill={b.protein}
-        />
-        <circle cx="56" cy="56" r="10" fill="#FFFDF9" />
-        <circle cx="57" cy="56" r="4.8" fill="#F59E0B" />
-        <circle cx="38" cy="57" r="6" fill={b.sauce} />
-        <circle cx="44" cy="52" r="3.5" fill={b.sauce} opacity="0.88" />
-        <circle cx="35" cy="41" r="3" fill="#3D7A43" />
-        <circle cx="62" cy="41" r="3" fill="#3D7A43" />
-      </svg>
-    );
-  }
-
+  const safeSrc = src.startsWith("/") ? src : "/images/menu/es-kopi-aren.jpg";
   return (
-    <svg viewBox="0 0 96 96" className={className} aria-hidden="true">
-      <rect width="96" height="96" rx="14" fill="#F4E9DB" />
-      <ellipse cx="48" cy="64" rx="29" ry="12" fill="#FBF8F3" stroke="#C9B8A3" strokeWidth="2" />
-      <rect x="29" y="42" width="16" height="14" rx="5" transform="rotate(-12 29 42)" fill="#D99B43" />
-      <rect x="44" y="38" width="18" height="15" rx="5" transform="rotate(8 44 38)" fill="#C67E2C" />
-      <rect x="38" y="49" width="20" height="13" rx="5" fill="#E3AD54" />
-      <circle cx="46" cy="44" r="2" fill="#FFF6DC" />
-      <circle cx="54" cy="53" r="2" fill="#FFF6DC" />
-    </svg>
+    <img
+      src={safeSrc}
+      alt={alt}
+      width={240}
+      height={240}
+      loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : undefined}
+      className={`rounded-[12px] border border-[#D8DDD6] bg-[#EEF1EC] object-cover ${className}`}
+    />
   );
 }
