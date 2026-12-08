@@ -182,24 +182,24 @@ function shortLabel(name: string): string {
     .replace("Oat & Almond Blend (Nabati)", "Oat Almond")
     .replace("Perasan Jeruk Segar", "Jeruk Segar")
     .replace("Air Soda Tonic", "Soda Tonic")
-    .replace("Tanpa Susu (Black)", "Hitam / Black")
+    .replace("Tanpa Susu (Black)", "Hitam")
     .replace("Gula Aren Organik", "Gula Aren")
     .replace("Madu Hutan (Sayang)", "Madu Hutan")
-    .replace("Puree Durian Medan", "Durian Medan")
-    .replace("Ekstrak Pandan Wangi", "Pandan Wangi")
+    .replace("Puree Durian Medan", "Durian")
+    .replace("Ekstrak Pandan Wangi", "Pandan")
     .replace("Polos Tanpa Topping", "Polos")
     .replace("Coffee Jelly Kenyal", "Coffee Jelly")
     .replace("Sea Salt Cold Foam", "Cold Foam")
     .replace("Steamed Microfoam", "Microfoam")
     .replace("House Blend Teguk", "House Blend")
     .replace("Arabika Gayo Honey", "Gayo Honey")
-    .replace("Toraja Sapan Se-trong", "Toraja Se-trong")
+    .replace("Toraja Sapan Se-trong", "Toraja Bold")
     .replace("Cold Brew 16 Jam", "Cold Brew")
     .replace("Ayam Suwir Kemangi", "Ayam Suwir")
-    .replace("Ayam Goreng Lengkuas", "Ayam Lengkuas")
-    .replace("Tongkol Balado Merah", "Tongkol Balado")
+    .replace("Ayam Goreng Lengkuas", "Lengkuas")
+    .replace("Tongkol Balado Merah", "Tongkol")
     .replace("Cumi Asin Pete Balado", "Cumi Pete")
-    .replace("Oseng Daging Mercon", "Oseng Mercon")
+    .replace("Oseng Daging Mercon", "Mercon")
     .replace("Nasi Goreng Merem Melek", "Nasi Merem")
     .replace("Mie Tek-Tek Nyemek", "Mie Nyemek")
     .replace("Nasi Daun Jeruk", "Nasi Jeruk")
@@ -208,11 +208,11 @@ function shortLabel(name: string): string {
     .replace("Tumis Buncis & Kentang", "Tumis Buncis")
     .replace("Jukut Goreng Krispi", "Jukut Krispi")
     .replace("Tanpa Sayur Tambahan", "Tanpa Sayur")
-    .replace("Sambal Bawang Korek", "Sambal Korek")
+    .replace("Sambal Bawang Korek", "Korek")
     .replace("Sambal Ijo Padang", "Sambal Ijo")
-    .replace("Sambal Matah Kecombrang", "Sambal Matah")
+    .replace("Sambal Matah Kecombrang", "Matah")
     .replace("Bumbu Oseng Kecap", "Oseng Kecap")
-    .replace("Telur Mata Sapi (1/2 Matang)", "Telur Mata Sapi")
+    .replace("Telur Mata Sapi (1/2 Matang)", "Mata Sapi")
     .replace("Telur Balado Utuh", "Telur Balado")
     .replace("Perkedel Kentang (1 pc)", "Perkedel")
     .replace("Tanpa Telur", "Polos");
@@ -319,6 +319,37 @@ export function TableHubClient({
     "Gelas kosong · Pilih bahan di kanan untuk mulai menuang"
   );
   const holdTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const cascadeTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const [stageBurst, setStageBurst] = useState<{
+    id: number;
+    text: string;
+    tone: "sage" | "peach";
+  } | null>(null);
+
+  function clearCascadeTimers() {
+    for (const t of cascadeTimersRef.current) clearTimeout(t);
+    cascadeTimersRef.current = [];
+  }
+
+  function scheduleCascade(fn: () => void, ms: number) {
+    const id = setTimeout(fn, ms);
+    cascadeTimersRef.current.push(id);
+  }
+
+  function triggerStageBurst(text: string, tone: "sage" | "peach") {
+    const id = Date.now() + Math.floor(Math.random() * 100);
+    setStageBurst({ id, text, tone });
+    setTimeout(() => {
+      setStageBurst((cur) => (cur?.id === id ? null : cur));
+    }, 950);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (holdTimerRef.current) clearInterval(holdTimerRef.current);
+      clearCascadeTimers();
+    };
+  }, []);
 
   // Bowl builder interactive state (starts EMPTY so user plates freely!)
   const [bowlComponents, setBowlComponents] = useState<BuilderComponentDTO[]>([]);
@@ -509,12 +540,15 @@ export function TableHubClient({
   }
 
   function startHoldPour() {
+    clearCascadeTimers();
     setIsHoldingPour(true);
     setPourKind("espresso");
+    setPourTrigger((n) => n + 1);
     setCoffee((prev) =>
-      prev.bean ? prev : { ...prev, bean: "bean_house", shot: "shot_single" }
+      prev.bean ? prev : { ...prev, bean: "bean_house", shot: "shot_double" }
     );
     setCoffeeStatusPill("Menuang espresso segar...");
+    triggerStageBurst("+ Espresso", "sage");
     soundFx.playLiquidPour(0.65);
 
     if (holdTimerRef.current) clearInterval(holdTimerRef.current);
@@ -525,10 +559,12 @@ export function TableHubClient({
         }
         if (prev.shot === "shot_single") {
           setCoffeeStatusPill("Kekuatan naik ke 2 Shot");
+          triggerStageBurst("2 Shot", "sage");
           return { ...prev, shot: "shot_double" };
         }
         if (prev.shot === "shot_double") {
           setCoffeeStatusPill("Maksimal 3 Shot Se-trong");
+          triggerStageBurst("3 Shot Se-trong", "sage");
           return { ...prev, shot: "shot_triple" };
         }
         return prev;
@@ -537,6 +573,8 @@ export function TableHubClient({
   }
 
   function handleResetCoffee() {
+    clearCascadeTimers();
+    stopHoldPour();
     setCoffeeConstraint(null);
     setCoffee({ ...EMPTY_COFFEE, vessel: coffee.vessel });
     setCoffeeStatusPill("Gelas dikosongkan · Mulai racik lagi");
@@ -553,23 +591,34 @@ export function TableHubClient({
   function updateCoffee(
     patch: Partial<CoffeeRecipeConfig>,
     fx?: { pour?: PourKind; dropIce?: boolean },
-    statusLabel?: string
+    statusLabel?: string,
+    burstText?: string
   ) {
+    clearCascadeTimers();
     setCoffeeConstraint(null);
     setCoffee((prev) => {
       const next: CoffeeRecipeConfig = { ...prev, ...patch };
       const nextHot =
         (coffeeByCode.get(next.vessel)?.visualMeta.temp as string) === "HOT";
+      const prevHot =
+        (coffeeByCode.get(prev.vessel)?.visualMeta.temp as string) === "HOT";
       const nextBlack = Boolean(coffeeByCode.get(next.milk)?.visualMeta.isBlack);
+      const hadContent = Boolean(
+        prev.bean ||
+          prev.milk ||
+          prev.syrup !== "syrup_none" ||
+          prev.ice !== "ice_none" ||
+          prev.finishing !== "finish_none"
+      );
       const msgs: string[] = [];
 
       if (nextHot) {
         if (next.ice !== "ice_none") next.ice = "ice_none";
-        if (coffeeByCode.get(next.bean)?.visualMeta.icedOnly) {
+        if (next.bean && coffeeByCode.get(next.bean)?.visualMeta.icedOnly) {
           next.bean = "bean_house";
           msgs.push("Cold Brew khusus minuman dingin, dialihkan ke House Blend.");
         }
-        if (coffeeByCode.get(next.milk)?.visualMeta.icedOnly) {
+        if (next.milk && coffeeByCode.get(next.milk)?.visualMeta.icedOnly) {
           next.milk = "milk_fresh";
           msgs.push("Jeruk dan soda khusus dingin, dialihkan ke Susu Segar.");
         }
@@ -577,7 +626,8 @@ export function TableHubClient({
           next.finishing = "finish_none";
           msgs.push("Topping dingin dinonaktifkan untuk sajian panas.");
         }
-      } else if (prev.ice === "ice_none" && patch.vessel) {
+      } else if (prevHot && hadContent && prev.ice === "ice_none" && patch.vessel) {
+        // Only add ice when switching a FILLED hot drink back to iced (never on an empty glass!)
         next.ice = "ice_normal";
       }
 
@@ -590,6 +640,7 @@ export function TableHubClient({
       return next;
     });
     if (statusLabel) setCoffeeStatusPill(statusLabel);
+    if (burstText) triggerStageBurst(burstText, "sage");
     if (fx?.pour) triggerPourFx(fx.pour);
     if (fx?.dropIce) triggerIceFx();
   }
@@ -603,14 +654,16 @@ export function TableHubClient({
         : size === "LRG"
           ? "vessel_iced_lrg"
           : "vessel_iced_reg";
+    const willDropIce = temp === "ICED" && isHot && hasCoffeeAnyContent;
     updateCoffee(
       { vessel: code },
-      { dropIce: temp === "ICED" },
+      { dropIce: willDropIce },
       `${temp === "HOT" ? "Cangkir Panas" : "Gelas Dingin"} · ${size === "LRG" ? "350 ml" : "250 ml"}`
     );
   }
 
   function applyCoffeePreset(preset: BuilderPresetDTO) {
+    clearCascadeTimers();
     const cfg = preset.componentCodes as Partial<CoffeeRecipeConfig>;
     setCoffeeConstraint(null);
     const targetVessel = cfg.vessel || "vessel_iced_reg";
@@ -626,8 +679,9 @@ export function TableHubClient({
     });
     if (!targetHot) triggerIceFx();
     setCoffeeStatusPill(`Menyiapkan ${preset.name}...`);
+    triggerStageBurst(preset.name, "sage");
 
-    setTimeout(() => {
+    scheduleCascade(() => {
       setCoffee((prev) => ({
         ...prev,
         syrup: cfg.syrup || "syrup_none",
@@ -647,7 +701,7 @@ export function TableHubClient({
       if (cfg.syrup && cfg.syrup !== "syrup_none") triggerPourFx("syrup");
     }, 180);
 
-    setTimeout(() => {
+    scheduleCascade(() => {
       setCoffee((prev) => ({
         ...prev,
         milk: cfg.milk || "milk_fresh",
@@ -660,7 +714,7 @@ export function TableHubClient({
       triggerPourFx(milkComp?.visualMeta.isCitrus ? "citrus" : "milk");
     }, 420);
 
-    setTimeout(() => {
+    scheduleCascade(() => {
       setCoffee((prev) => ({
         ...prev,
         bean: cfg.bean || "bean_house",
@@ -675,6 +729,7 @@ export function TableHubClient({
 
   /** Playful choreographed Barista Surprise cascade */
   function handleRandomizeCoffee() {
+    clearCascadeTimers();
     const beans = coffeeByStep("bean").filter((c) => c.isAvailable);
     const milks = coffeeByStep("milk").filter((c) => c.isAvailable);
     const syrups = coffeeByStep("syrup").filter((c) => c.isAvailable);
@@ -689,24 +744,32 @@ export function TableHubClient({
     const chosenSyrup = pick(syrups);
     const chosenFinish = pick(finishes);
 
-    setCoffee((prev) => ({
-      ...prev,
+    setCoffee({
+      ...EMPTY_COFFEE,
       vessel: "vessel_iced_reg",
-      bean: chosenBean.code,
-      milk: chosenMilk.code,
-      syrup: chosenSyrup.code,
-      finishing: chosenFinish?.code || "finish_none",
       ice: "ice_normal",
-      stirred: false,
       customName: "Racikan Kejutan Barista",
-    }));
+    });
     setCoffeeStatusPill("Barista meracik kejutan...");
+    triggerStageBurst("Kejutan Barista", "sage");
     triggerIceFx();
-    setTimeout(() => {
+
+    scheduleCascade(() => {
+      setCoffee((prev) => ({
+        ...prev,
+        syrup: chosenSyrup.code,
+        milk: chosenMilk.code,
+      }));
       triggerPourFx(chosenMilk.visualMeta.isCitrus ? "citrus" : "milk");
       setCoffeeStatusPill(`+ ${shortLabel(chosenMilk.name)} & ${shortLabel(chosenSyrup.name)}`);
     }, 240);
-    setTimeout(() => {
+
+    scheduleCascade(() => {
+      setCoffee((prev) => ({
+        ...prev,
+        bean: chosenBean.code,
+        finishing: chosenFinish?.code || "finish_none",
+      }));
       triggerPourFx("espresso");
       setCoffeeStatusPill(`Siap! ${shortLabel(chosenBean.name)} + ${shortLabel(chosenMilk.name)}`);
     }, 520);
@@ -809,6 +872,11 @@ export function TableHubClient({
   }
 
   function handleSaveCoffeeCard() {
+    if (!coffee.bean) {
+      setCoffeeTab("dasar");
+      showToast("Pilih minimal 1 biji kopi sebelum simpan resep.");
+      return;
+    }
     const cleanName = coffee.customName?.trim() || "Racikan Kopi TEGUK";
     saveRecipeCard({
       id: `coffee-${Date.now()}`,
@@ -817,7 +885,11 @@ export function TableHubClient({
       createdAt: new Date().toISOString(),
       estimatedPrice: coffeePrice,
       summary: coffeeSummary.join(" · "),
-      coffeeConfig: { ...coffee, customName: cleanName },
+      coffeeConfig: {
+        ...coffee,
+        milk: coffee.milk || "milk_none",
+        customName: cleanName,
+      },
     });
     soundFx.playAddCart();
     showToast(`Resep "${cleanName}" tersimpan.`);
@@ -834,46 +906,42 @@ export function TableHubClient({
     bowlComponents.filter((c) => c.stepKey === step);
 
   function plateIngredient(stepKey: string, code: string, name: string) {
+    clearCascadeTimers();
     let removed = false;
+    if (stepKey === "base") removed = bowl.base === code;
+    else if (stepKey === "protein") removed = bowl.protein === code;
+    else if (stepKey === "veg") removed = bowl.veg === code && code !== "veg_none";
+    else if (stepKey === "sauce") removed = bowl.sauce === code;
+    else if (stepKey === "egg") removed = bowl.egg === code && code !== "egg_none";
+
     setBowl((prev) => {
-      if (stepKey === "base") {
-        removed = prev.base === code;
-        return { ...prev, base: removed ? "" : code };
-      }
-      if (stepKey === "protein") {
-        removed = prev.protein === code;
-        return { ...prev, protein: removed ? "" : code };
-      }
-      if (stepKey === "veg") {
-        removed = prev.veg === code && code !== "veg_none";
-        return { ...prev, veg: removed ? "veg_none" : code };
-      }
-      if (stepKey === "sauce") {
-        removed = prev.sauce === code;
-        return { ...prev, sauce: removed ? "" : code };
-      }
-      if (stepKey === "egg") {
-        removed = prev.egg === code && code !== "egg_none";
-        return { ...prev, egg: removed ? "egg_none" : code };
-      }
+      if (stepKey === "base") return { ...prev, base: removed ? "" : code };
+      if (stepKey === "protein") return { ...prev, protein: removed ? "" : code };
+      if (stepKey === "veg") return { ...prev, veg: removed ? "veg_none" : code };
+      if (stepKey === "sauce") return { ...prev, sauce: removed ? "" : code };
+      if (stepKey === "egg") return { ...prev, egg: removed ? "egg_none" : code };
       return prev;
     });
     setDropPulseKey((k) => k + 1);
     soundFx.playPlateDrop();
+    const isRemoval = removed || code.endsWith("_none");
     setBowlStatusPill(
-      removed || code.endsWith("_none")
+      isRemoval
         ? `${shortLabel(name)} dilepas dari piring`
         : `${shortLabel(name)} ditata ke piring`
     );
+    if (!isRemoval) triggerStageBurst(`+ ${shortLabel(name)}`, "peach");
   }
 
   function handleResetBowl() {
+    clearCascadeTimers();
     setBowl(EMPTY_BOWL);
     setDropPulseKey((k) => k + 1);
     setBowlStatusPill("Piring dikosongkan · Mulai tata lagi");
   }
 
   function applyBowlPreset(preset: BuilderPresetDTO) {
+    clearCascadeTimers();
     const cfg = preset.componentCodes as Partial<BowlRecipeConfig>;
     setBowl({
       ...EMPTY_BOWL,
@@ -881,20 +949,21 @@ export function TableHubClient({
       customName: preset.name,
     });
     setBowlStatusPill(`Menata ${preset.name}...`);
+    triggerStageBurst(preset.name, "peach");
 
-    setTimeout(() => {
+    scheduleCascade(() => {
       setBowl((prev) => ({ ...prev, base: cfg.base || "base_nasi_jeruk" }));
       setDropPulseKey((k) => k + 1);
       soundFx.playPlateDrop();
     }, 140);
 
-    setTimeout(() => {
+    scheduleCascade(() => {
       setBowl((prev) => ({ ...prev, protein: cfg.protein || "prot_ayam_suwir" }));
       setDropPulseKey((k) => k + 1);
       soundFx.playPlateDrop();
     }, 320);
 
-    setTimeout(() => {
+    scheduleCascade(() => {
       setBowl((prev) => ({
         ...prev,
         veg: cfg.veg || "veg_none",
@@ -904,7 +973,7 @@ export function TableHubClient({
       soundFx.playPlateDrop();
     }, 500);
 
-    setTimeout(() => {
+    scheduleCascade(() => {
       setBowl((prev) => ({
         ...prev,
         sauce: cfg.sauce || "sauce_korek",
@@ -919,12 +988,13 @@ export function TableHubClient({
 
   /** Playful choreographed Chef Surprise cascade */
   function handleRandomizeBowl() {
+    clearCascadeTimers();
     const bases = bowlByStep("base").filter((c) => c.isAvailable);
     const prots = bowlByStep("protein").filter((c) => c.isAvailable);
     const vegs = bowlByStep("veg").filter((c) => c.isAvailable && c.code !== "veg_none");
     const sauces = bowlByStep("sauce").filter((c) => c.isAvailable);
     const eggs = bowlByStep("egg").filter((c) => c.isAvailable && c.code !== "egg_none");
-    if (prots.length === 0) return;
+    if (prots.length === 0 || bases.length === 0) return;
 
     const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
     const b = pick(bases);
@@ -933,33 +1003,47 @@ export function TableHubClient({
     const s = pick(sauces);
     const e = pick(eggs);
 
-    plateIngredient("base", b.code, b.name);
-    setTimeout(() => plateIngredient("protein", p.code, p.name), 180);
-    setTimeout(() => plateIngredient("veg", v.code, v.name), 340);
-    setTimeout(() => {
-      setBowl((prev) => ({
-        ...prev,
-        sauce: s.code,
-        egg: e.code,
-        customName: "Piring Kejutan Chef",
-      }));
+    setBowl({ ...EMPTY_BOWL, customName: "Piring Kejutan Chef" });
+    setBowlStatusPill("Chef menata kejutan...");
+    triggerStageBurst("Kejutan Chef", "peach");
+
+    scheduleCascade(() => {
+      setBowl((prev) => ({ ...prev, base: b.code }));
+      setDropPulseKey((k) => k + 1);
+      soundFx.playPlateDrop();
+    }, 120);
+
+    scheduleCascade(() => {
+      setBowl((prev) => ({ ...prev, protein: p.code }));
+      setDropPulseKey((k) => k + 1);
+      soundFx.playPlateDrop();
+    }, 280);
+
+    scheduleCascade(() => {
+      setBowl((prev) => ({ ...prev, veg: v.code, egg: e.code }));
+      setDropPulseKey((k) => k + 1);
+      soundFx.playPlateDrop();
+    }, 440);
+
+    scheduleCascade(() => {
+      setBowl((prev) => ({ ...prev, sauce: s.code }));
       setDropPulseKey((k) => k + 1);
       soundFx.playPlateDrop();
       setBowlStatusPill(`Siap! ${shortLabel(p.name)} + ${shortLabel(s.name)}`);
-    }, 520);
+    }, 600);
   }
 
   function toggleBowlTopping(code: string, name: string) {
-    setBowl((prev) => {
-      const exists = prev.toppings.includes(code);
-      setBowlStatusPill(exists ? `${name} dilepas` : `${name} ditambahkan`);
-      return {
-        ...prev,
-        toppings: exists
-          ? prev.toppings.filter((c) => c !== code)
-          : [...prev.toppings, code],
-      };
-    });
+    clearCascadeTimers();
+    const exists = bowl.toppings.includes(code);
+    setBowl((prev) => ({
+      ...prev,
+      toppings: exists
+        ? prev.toppings.filter((c) => c !== code)
+        : [...prev.toppings, code],
+    }));
+    setBowlStatusPill(exists ? `${name} dilepas` : `${name} ditambahkan`);
+    if (!exists) triggerStageBurst(`+ ${name.split(" ")[0]}`, "peach");
     setDropPulseKey((k) => k + 1);
     soundFx.playPlateDrop();
   }
@@ -1042,6 +1126,11 @@ export function TableHubClient({
   }
 
   function handleSaveBowlCard() {
+    if (!bowl.base || !bowl.protein) {
+      setBowlTab("utama");
+      showToast("Pilih minimal 1 Nasi/Mie dan 1 Lauk Utama sebelum simpan resep.");
+      return;
+    }
     const cleanName = bowl.customName?.trim() || "Piring Warung TEGUK";
     saveRecipeCard({
       id: `bowl-${Date.now()}`,
@@ -1266,7 +1355,7 @@ export function TableHubClient({
   }
 
   function handleReorderSavedRecipe(card: SavedRecipeCard) {
-    if (card.builderType === "COFFEE" && card.coffeeConfig) {
+    if (card.builderType === "COFFEE" && card.coffeeConfig?.bean) {
       addItem({
         clientId: `saved-coffee-${Date.now()}`,
         itemType: "CUSTOM_COFFEE",
@@ -1276,11 +1365,19 @@ export function TableHubClient({
         unitPrice: card.estimatedPrice,
         quantity: 1,
         summaryLines: card.summary.split(" · "),
-        coffeeConfig: card.coffeeConfig,
+        coffeeConfig: {
+          ...card.coffeeConfig,
+          milk: card.coffeeConfig.milk || "milk_none",
+        },
+        visualKey: "/images/menu/es-kopi-aren.jpg",
       });
       soundFx.playAddCart();
       showToast(`"${card.name}" masuk keranjang.`);
-    } else if (card.builderType === "BOWL" && card.bowlConfig) {
+    } else if (
+      card.builderType === "BOWL" &&
+      card.bowlConfig?.base &&
+      card.bowlConfig?.protein
+    ) {
       addItem({
         clientId: `saved-bowl-${Date.now()}`,
         itemType: "CUSTOM_BOWL",
@@ -1291,6 +1388,7 @@ export function TableHubClient({
         quantity: 1,
         summaryLines: card.summary.split(" · "),
         bowlConfig: card.bowlConfig,
+        visualKey: "/images/menu/nasi-merem-melek.jpg",
       });
       soundFx.playAddCart();
       showToast(`"${card.name}" masuk keranjang.`);
@@ -1430,6 +1528,17 @@ export function TableHubClient({
         },
       });
     }
+    for (const topCode of bowl.toppings) {
+      const topC = bowlByCode.get(topCode);
+      if (topC) {
+        list.push({
+          code: topC.code,
+          label: topC.name.split(" ")[0],
+          img: "/images/menu/cemilan-cireng-pisang.jpg",
+          removable: () => toggleBowlTopping(topC.code, topC.name),
+        });
+      }
+    }
     return list;
   }, [bowl, bowlByCode]);
 
@@ -1523,14 +1632,15 @@ export function TableHubClient({
               role="tab"
               aria-selected={mode === "kopi"}
               onClick={() => setMode("kopi")}
-              className={`press-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold sm:px-4 sm:text-sm ${
+              className={`press-tactile inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold sm:px-4 sm:text-sm ${
                 mode === "kopi"
                   ? "bg-[#356854] text-white shadow-sm"
                   : "text-[#525E57] hover:text-[#232A26]"
               }`}
             >
-              <CoffeeCupIcon className="h-4 w-4" />
-              <span>Racik Kopi</span>
+              <CoffeeCupIcon className="h-4 w-4 shrink-0" />
+              <span className="sm:hidden">Kopi</span>
+              <span className="hidden sm:inline">Racik Kopi</span>
             </button>
 
             <button
@@ -1538,14 +1648,15 @@ export function TableHubClient({
               role="tab"
               aria-selected={mode === "piring"}
               onClick={() => setMode("piring")}
-              className={`press-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold sm:px-4 sm:text-sm ${
+              className={`press-tactile inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold sm:px-4 sm:text-sm ${
                 mode === "piring"
                   ? "bg-[#9A4E31] text-white shadow-sm"
                   : "text-[#525E57] hover:text-[#232A26]"
               }`}
             >
-              <BowlIcon className="h-4 w-4" />
-              <span>Racik Piring</span>
+              <BowlIcon className="h-4 w-4 shrink-0" />
+              <span className="sm:hidden">Piring</span>
+              <span className="hidden sm:inline">Racik Piring</span>
             </button>
 
             <button
@@ -1553,7 +1664,7 @@ export function TableHubClient({
               role="tab"
               aria-selected={mode === "menu"}
               onClick={() => setMode("menu")}
-              className={`press-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold sm:px-4 sm:text-sm ${
+              className={`press-tactile inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold sm:px-4 sm:text-sm ${
                 mode === "menu"
                   ? "bg-[#232A26] text-white shadow-sm"
                   : "text-[#525E57] hover:text-[#232A26]"
@@ -1630,14 +1741,17 @@ export function TableHubClient({
           aria-label="Racik Kopi"
           className="mt-2.5 grid grid-cols-1 items-start gap-3.5 md:mt-4 md:grid-cols-12 md:gap-5 lg:gap-6"
         >
-          {/* STICKY LIVE 3D WEBGL HERO STAGE (Pinned on Phone, Tablet, and Desktop!) */}
-          <aside
-            className="sticky top-[61px] z-20 min-w-0 overflow-hidden rounded-[24px] border p-3 shadow-[0_12px_28px_rgba(35,42,38,0.1)] transition-colors duration-500 md:top-20 md:col-span-6 md:rounded-[30px] md:p-5 md:shadow-none lg:col-span-7 lg:p-6"
-            style={{
-              backgroundColor: coffeeStageTheme.bg,
-              borderColor: coffeeStageTheme.border,
-            }}
-          >
+          {/* STICKY LIVE 3D WEBGL HERO STAGE (Full-bleed backdrop shield on phone so cards never peek at corners!) */}
+          <div className="sticky top-[61px] z-20 -mx-3 bg-[#FAF7F2]/96 px-3 pb-2 pt-1 backdrop-blur-md md:top-20 md:col-span-6 md:m-0 md:bg-transparent md:p-0 md:backdrop-blur-none lg:col-span-7">
+            <aside
+              className="relative min-w-0 overflow-hidden rounded-[24px] border p-3 shadow-[0_12px_28px_rgba(35,42,38,0.09)] transition-colors duration-500 md:rounded-[30px] md:p-5 md:shadow-none lg:p-6"
+              style={{
+                backgroundColor: coffeeStageTheme.bg,
+                borderColor: coffeeStageTheme.border,
+                backgroundImage:
+                  "radial-gradient(circle at 50% 34%, rgba(255,253,248,0.72) 0%, rgba(255,253,248,0) 68%)",
+              }}
+            >
             {/* Editorial Giant Soft Pastel Watermark Behind 3D Glass */}
             <div
               aria-hidden="true"
@@ -1652,7 +1766,7 @@ export function TableHubClient({
               <div className="min-w-0">
                 <h2 className="truncate font-display text-base font-medium text-[#232A26] md:text-xl lg:text-2xl">
                   {coffee.customName?.trim() ||
-                    (hasCoffeeAnyContent ? "Racikan Kopi Anda" : "Gelas Siap Diracik")}
+                    (hasCoffeeAnyContent ? "Racikan Kopi" : "Gelas Siap Diracik")}
                 </h2>
                 <p
                   className="truncate text-[11px] font-medium md:mt-0.5 md:text-xs"
@@ -1713,8 +1827,24 @@ export function TableHubClient({
               </div>
             </div>
 
-            {/* Central Unobstructed 3D WebGL Glass on Wooden Coaster */}
+            {/* Central Unobstructed 3D WebGL Glass + Floating Burst Micro-Badge */}
             <div className="relative z-10 flex items-center justify-center md:my-1">
+              <AnimatePresence>
+                {stageBurst && stageBurst.tone === "sage" ? (
+                  <motion.span
+                    key={stageBurst.id}
+                    initial={{ opacity: 0, y: 12, scale: 0.85 }}
+                    animate={{ opacity: 1, y: -14, scale: 1 }}
+                    exit={{ opacity: 0, y: -28, scale: 0.92 }}
+                    transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-3 z-20 rounded-full bg-[#356854] px-3 py-1 text-[11px] font-semibold text-white shadow-md"
+                  >
+                    {stageBurst.text}
+                  </motion.span>
+                ) : null}
+              </AnimatePresence>
+
               <CoffeeGlass3D
                 config={coffee}
                 componentsByCode={coffeeByCode}
@@ -1736,6 +1866,48 @@ export function TableHubClient({
               />
             </div>
 
+            {/* Slim Live Liquid Layer Fill Meter */}
+            <div
+              aria-hidden="true"
+              className="relative z-10 mx-auto mb-2 flex h-1.5 w-full max-w-[260px] overflow-hidden rounded-full bg-white/75"
+            >
+              {coffee.syrup !== "syrup_none" ? (
+                <div
+                  className="h-full transition-all duration-300"
+                  style={{
+                    width: "18%",
+                    backgroundColor:
+                      coffeeByCode.get(coffee.syrup)?.visualHex || "#9A4E31",
+                  }}
+                />
+              ) : null}
+              {coffee.milk ? (
+                <div
+                  className="h-full transition-all duration-300"
+                  style={{
+                    width: "48%",
+                    backgroundColor: isBlack
+                      ? "#4F2E1E"
+                      : isCitrus
+                        ? "#F09A28"
+                        : isSparkling
+                          ? "#93C9C2"
+                          : "#E3D3BC",
+                  }}
+                />
+              ) : null}
+              {coffee.bean ? (
+                <div
+                  className="h-full transition-all duration-300"
+                  style={{
+                    width: `${20 + shotIndex * 5}%`,
+                    backgroundColor:
+                      coffeeByCode.get(coffee.bean)?.visualHex || "#3C2014",
+                  }}
+                />
+              ) : null}
+            </div>
+
             {/* Real-Time Status Confirmation Pill (md+ to keep phone sticky stage super compact) */}
             <div className="relative z-10 hidden justify-center md:flex">
               <AnimatePresence mode="wait">
@@ -1755,25 +1927,22 @@ export function TableHubClient({
               </AnimatePresence>
             </div>
 
-            {/* Interactive Barista Tactile Action Dock (1 compact 44px row on phone, full labels on md+) */}
-            <div className="relative z-10 mt-1.5 grid grid-cols-4 gap-1.5 md:mt-4 md:grid-cols-2 md:gap-2 lg:grid-cols-4">
+            {/* Interactive Barista Tactile Action Dock (No double-fire on Tahan Tuang!) */}
+            <div className="relative z-10 mt-1 grid grid-cols-4 gap-1.5 md:mt-4 md:grid-cols-2 md:gap-2 lg:grid-cols-4">
               <button
                 type="button"
                 onPointerDown={startHoldPour}
                 onPointerUp={stopHoldPour}
                 onPointerLeave={stopHoldPour}
                 onPointerCancel={stopHoldPour}
-                onClick={() => {
-                  if (!coffee.bean) {
-                    updateCoffee(
-                      { bean: "bean_house", shot: "shot_double" },
-                      { pour: "espresso" },
-                      "Espresso House Blend dituang"
-                    );
-                  } else {
-                    triggerPourFx("espresso");
-                    setCoffeeStatusPill("Espresso segar dituang");
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    startHoldPour();
                   }
+                }}
+                onKeyUp={(e) => {
+                  if (e.key === "Enter" || e.key === " ") stopHoldPour();
                 }}
                 className={`press-tactile min-h-11 rounded-full px-2 text-[11px] font-semibold shadow-xs md:px-3 md:text-xs ${
                   isHoldingPour
@@ -1795,10 +1964,12 @@ export function TableHubClient({
                     updateCoffee(
                       { ice: "ice_normal" },
                       { dropIce: true },
-                      "Es batu kristal dijatuhkan"
+                      "Es batu kristal dijatuhkan",
+                      "+ Es Kristal"
                     );
                   } else {
                     triggerIceFx();
+                    triggerStageBurst("+ Es Kristal", "sage");
                     setCoffeeStatusPill("Es batu kristal dijatuhkan lagi");
                   }
                 }}
@@ -1816,6 +1987,7 @@ export function TableHubClient({
                   soundFx.playSpoonStir();
                   const nextStir = !coffee.stirred;
                   setCoffee((prev) => ({ ...prev, stirred: nextStir }));
+                  triggerStageBurst(nextStir ? "Diaduk Rata" : "Berlapis", "sage");
                   setCoffeeStatusPill(
                     nextStir ? "Diaduk rata dengan sendok bar" : "Lapisan dipisahkan"
                   );
@@ -1881,7 +2053,8 @@ export function TableHubClient({
                 </span>
               ) : null}
             </div>
-          </aside>
+            </aside>
+          </div>
 
           {/* RIGHT INSPECTOR: SCROLLABLE THUMB-ZONE CUSTOMIZER (Always paired with sticky glass!) */}
           <div className="min-w-0 space-y-3 md:col-span-6 md:space-y-3.5 lg:col-span-5">
@@ -2005,9 +2178,13 @@ export function TableHubClient({
               >
                 {(
                   [
-                    { key: "dasar", label: "Biji & Susu" },
-                    { key: "rasa", label: "Sirup & Topping" },
-                    { key: "presisi", label: "Takaran" },
+                    { key: "dasar", label: "Biji & Susu", filled: Boolean(coffee.bean || coffee.milk) },
+                    {
+                      key: "rasa",
+                      label: "Sirup & Topping",
+                      filled: coffee.syrup !== "syrup_none" || coffee.finishing !== "finish_none",
+                    },
+                    { key: "presisi", label: "Takaran", filled: coffee.ice !== "ice_none" },
                   ] as const
                 ).map((t) => (
                   <button
@@ -2016,13 +2193,19 @@ export function TableHubClient({
                     role="tab"
                     aria-selected={coffeeTab === t.key}
                     onClick={() => setCoffeeTab(t.key)}
-                    className={`press-tactile min-h-9 rounded-full text-xs font-semibold ${
+                    className={`press-tactile inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full text-xs font-semibold ${
                       coffeeTab === t.key
                         ? "bg-white text-[#232A26] shadow-xs"
                         : "text-[#525E57] hover:text-[#232A26]"
                     }`}
                   >
-                    {t.label}
+                    <span>{t.label}</span>
+                    {t.filled ? (
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-[#356854]"
+                      />
+                    ) : null}
                   </button>
                 ))}
               </div>
@@ -2055,12 +2238,13 @@ export function TableHubClient({
                                 : updateCoffee(
                                     { bean: opt.code },
                                     { pour: "espresso" },
-                                    `${shortLabel(opt.name)} dituang`
+                                    `${shortLabel(opt.name)} dituang`,
+                                    `+ ${shortLabel(opt.name)}`
                                   )
                             }
-                            className={`press-tactile relative flex items-center gap-2.5 rounded-[16px] border p-2.5 text-left ${
+                            className={`press-tactile relative flex items-center gap-2 rounded-[16px] border p-2.5 text-left ${
                               active
-                                ? "border-[#356854] bg-[#EAF2EC]"
+                                ? "border-[#356854] bg-[#EAF2EC] shadow-[0_4px_12px_rgba(53,104,84,0.12)]"
                                 : "border-[#E3DED5] bg-[#FAF7F2] hover:bg-[#F3EDE2]"
                             } disabled:opacity-45`}
                           >
@@ -2079,7 +2263,7 @@ export function TableHubClient({
                                 className="h-6 w-6"
                               />
                             </span>
-                            <span className="min-w-0 flex-1 pr-4">
+                            <span className={`min-w-0 flex-1 ${active ? "pr-4" : ""}`}>
                               <span className="block truncate text-xs font-semibold text-[#232A26]">
                                 {shortLabel(opt.name)}
                               </span>
@@ -2125,7 +2309,8 @@ export function TableHubClient({
                                 : updateCoffee(
                                     { milk: opt.code },
                                     { pour: pKind },
-                                    `${shortLabel(opt.name)} dituang`
+                                    `${shortLabel(opt.name)} dituang`,
+                                    `+ ${shortLabel(opt.name)}`
                                   )
                             }
                             className={`press-tactile relative flex flex-col items-center rounded-[16px] border p-2.5 text-center ${
@@ -2192,7 +2377,10 @@ export function TableHubClient({
                                     opt.code === "syrup_none" ? undefined : { pour: "syrup" },
                                     opt.code === "syrup_none"
                                       ? "Tanpa sirup pemanis"
-                                      : `${shortLabel(opt.name)} dituang`
+                                      : `${shortLabel(opt.name)} dituang`,
+                                    opt.code === "syrup_none"
+                                      ? undefined
+                                      : `+ ${shortLabel(opt.name)}`
                                   )
                             }
                             className={`press-tactile relative flex flex-col items-center rounded-[16px] border p-2.5 text-center ${
@@ -2506,8 +2694,15 @@ export function TableHubClient({
           aria-label="Racik Piring Warung"
           className="mt-2.5 grid grid-cols-1 items-start gap-3.5 md:mt-4 md:grid-cols-12 md:gap-5 lg:gap-6"
         >
-          {/* STICKY LIVE CERAMIC STONEWARE STAGE (Pinned on Phone, Tablet, and Desktop!) */}
-          <aside className="sticky top-[61px] z-20 min-w-0 overflow-hidden rounded-[24px] border border-[#EBDDD5] bg-[#F7ECE6] p-3 shadow-[0_12px_28px_rgba(91,74,66,0.1)] md:top-20 md:col-span-6 md:rounded-[30px] md:p-5 md:shadow-none lg:col-span-7 lg:p-6">
+          {/* STICKY LIVE CERAMIC STONEWARE STAGE (Full-bleed backdrop shield on phone!) */}
+          <div className="sticky top-[61px] z-20 -mx-3 bg-[#FAF7F2]/96 px-3 pb-2 pt-1 backdrop-blur-md md:top-20 md:col-span-6 md:m-0 md:bg-transparent md:p-0 md:backdrop-blur-none lg:col-span-7">
+            <aside
+              className="relative min-w-0 overflow-hidden rounded-[24px] border border-[#EBDDD5] bg-[#F7ECE6] p-3 shadow-[0_12px_28px_rgba(91,74,66,0.09)] md:rounded-[30px] md:p-5 md:shadow-none lg:p-6"
+              style={{
+                backgroundImage:
+                  "radial-gradient(circle at 50% 38%, rgba(255,252,247,0.72) 0%, rgba(255,252,247,0) 68%)",
+              }}
+            >
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none overflow-hidden text-center font-display text-[clamp(2.2rem,6.5vw,5.2rem)] font-semibold leading-none tracking-[-0.04em] text-[#9A4E31]/[0.07]"
@@ -2519,7 +2714,7 @@ export function TableHubClient({
               <div className="min-w-0">
                 <h2 className="truncate font-display text-base font-medium text-[#232A26] md:text-xl lg:text-2xl">
                   {bowl.customName?.trim() ||
-                    (hasBowlAnyContent ? "Piring Prasmanan Anda" : "Piring Siap Ditata")}
+                    (hasBowlAnyContent ? "Piring Warung" : "Piring Siap Ditata")}
                 </h2>
                 <p className="truncate text-[11px] font-medium text-[#5B4A42] md:mt-0.5 md:text-xs">
                   {bowl.portionSize === "JUMBO" ? "Jumbo" : "Reguler"}
@@ -2550,6 +2745,22 @@ export function TableHubClient({
             </div>
 
             <div className="relative z-10 my-1 flex justify-center md:my-3">
+              <AnimatePresence>
+                {stageBurst && stageBurst.tone === "peach" ? (
+                  <motion.span
+                    key={stageBurst.id}
+                    initial={{ opacity: 0, y: 12, scale: 0.85 }}
+                    animate={{ opacity: 1, y: -12, scale: 1 }}
+                    exit={{ opacity: 0, y: -26, scale: 0.92 }}
+                    transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-2 z-30 rounded-full bg-[#9A4E31] px-3 py-1 text-[11px] font-semibold text-white shadow-md"
+                  >
+                    {stageBurst.text}
+                  </motion.span>
+                ) : null}
+              </AnimatePresence>
+
               <BowlCanvas
                 config={bowl}
                 componentsByCode={bowlByCode}
@@ -2558,6 +2769,7 @@ export function TableHubClient({
                   plateIngredient(stepKey, code, name)
                 }
                 onClearSlot={(slot) => {
+                  clearCascadeTimers();
                   setBowl((prev) => {
                     if (slot === "base") return { ...prev, base: "" };
                     if (slot === "protein") return { ...prev, protein: "" };
@@ -2673,7 +2885,8 @@ export function TableHubClient({
                 )}
               </div>
             </div>
-          </aside>
+            </aside>
+          </div>
 
           {/* RIGHT INSPECTOR: SCROLLABLE THUMB-ZONE PLATING PICKER */}
           <div className="min-w-0 space-y-3 md:col-span-6 md:space-y-3.5 lg:col-span-5">
@@ -2751,9 +2964,19 @@ export function TableHubClient({
               >
                 {(
                   [
-                    { key: "utama", label: "Nasi & Lauk" },
-                    { key: "sambal", label: "Sayur & Sambal" },
-                    { key: "pelengkap", label: "Telur & Krenyes" },
+                    { key: "utama", label: "Nasi & Lauk", filled: Boolean(bowl.base || bowl.protein) },
+                    {
+                      key: "sambal",
+                      label: "Sayur & Sambal",
+                      filled: Boolean(
+                        (bowl.veg && bowl.veg !== "veg_none") || bowl.sauce
+                      ),
+                    },
+                    {
+                      key: "pelengkap",
+                      label: "Telur & Krenyes",
+                      filled: bowl.egg !== "egg_none" || bowl.toppings.length > 0,
+                    },
                   ] as const
                 ).map((t) => (
                   <button
@@ -2762,13 +2985,19 @@ export function TableHubClient({
                     role="tab"
                     aria-selected={bowlTab === t.key}
                     onClick={() => setBowlTab(t.key)}
-                    className={`press-tactile min-h-9 rounded-full text-xs font-semibold ${
+                    className={`press-tactile inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full text-xs font-semibold ${
                       bowlTab === t.key
                         ? "bg-white text-[#232A26] shadow-xs"
                         : "text-[#525E57] hover:text-[#232A26]"
                     }`}
                   >
-                    {t.label}
+                    <span>{t.label}</span>
+                    {t.filled ? (
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-[#9A4E31]"
+                      />
+                    ) : null}
                   </button>
                 ))}
               </div>
@@ -2778,7 +3007,10 @@ export function TableHubClient({
                 <div className="mt-4 space-y-4">
                   <div>
                     <p className="mb-2 text-xs font-semibold text-[#525E57]">
-                      Nasi atau Mie (ketuk atau tarik ke baki)
+                      <span className="lg:hidden">Pilih Nasi atau Mie</span>
+                      <span className="hidden lg:inline">
+                        Nasi atau Mie (ketuk atau tarik ke piring)
+                      </span>
                     </p>
                     <div className="grid grid-cols-2 gap-2">
                       {bowlByStep("base").map((opt) => {
@@ -2819,7 +3051,7 @@ export function TableHubClient({
                               height={40}
                               className="h-10 w-10 shrink-0 rounded-full object-cover shadow-2xs"
                             />
-                            <span className="min-w-0 flex-1 pr-4">
+                            <span className={`min-w-0 flex-1 ${active ? "pr-4" : ""}`}>
                               <span className="block truncate text-xs font-semibold text-[#232A26]">
                                 {shortLabel(opt.name)}
                               </span>
@@ -2870,13 +3102,13 @@ export function TableHubClient({
                                 <CheckMarkIcon className="h-2.5 w-2.5" />
                               </span>
                             ) : null}
-                            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white p-1 shadow-2xs">
+                            <span className="flex h-13 w-13 items-center justify-center rounded-full bg-white p-1 shadow-xs">
                               <img
                                 src={cutout}
                                 alt={opt.name}
-                                width={44}
-                                height={44}
-                                className="h-full w-full object-contain"
+                                width={52}
+                                height={52}
+                                className="h-full w-full object-contain drop-shadow-[0_3px_5px_rgba(35,42,38,0.16)]"
                               />
                             </span>
                             <span className="mt-1.5 line-clamp-1 text-[11px] font-semibold text-[#232A26]">

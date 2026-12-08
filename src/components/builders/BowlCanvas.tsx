@@ -189,12 +189,29 @@ export function BowlCanvas({
           </div>
         ) : null}
 
+        {/* Subtle Impact Ripple Ring when a dish lands on the plate */}
+        <AnimatePresence>
+          {dropPulseKey > 0 && !isPlateEmpty ? (
+            <motion.div
+              key={`ripple-${dropPulseKey}`}
+              aria-hidden="true"
+              initial={{ scale: 0.78, opacity: 0.55 }}
+              animate={{ scale: 1.12, opacity: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-none absolute inset-4 rounded-full border-2 border-[#9A4E31]/45"
+            />
+          ) : null}
+        </AnimatePresence>
+
         {/* Sculptural Ceramic Stoneware Plate */}
         <div
           className={`relative flex aspect-square w-[172px] items-center justify-center rounded-full transition-shadow duration-300 md:w-[258px] lg:w-[348px] ${
             dragOver
               ? "ring-4 ring-[#9A4E31]/35"
-              : ""
+              : base && protein
+                ? "ring-2 ring-[#356854]/25"
+                : ""
           }`}
           style={{
             background:
@@ -423,6 +440,33 @@ export function BowlCanvas({
                 </motion.button>
               ) : null}
             </AnimatePresence>
+
+            {/* Warm Rising Aroma Steam Wisps once hot food is plated */}
+            {base || protein ? (
+              <motion.svg
+                viewBox="0 0 160 160"
+                aria-hidden="true"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: [0.14, 0.3, 0.14], y: [2, -5, 2] }}
+                transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
+                className="pointer-events-none absolute inset-0 z-30 h-full w-full"
+              >
+                <path
+                  d="M56 106 C48 88, 66 72, 58 50"
+                  stroke="#FFFFFF"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+                <path
+                  d="M100 98 C92 80, 110 64, 102 44"
+                  stroke="#FFFFFF"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </motion.svg>
+            ) : null}
           </div>
         </div>
 

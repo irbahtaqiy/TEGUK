@@ -789,19 +789,21 @@ export function CoffeeGlass3D({
           vec3 H2 = normalize(L2 + V);
           float rightGlint = smoothstep(0.955, 0.997, max(dot(N, H2), 0.0));
 
-          float rimGleam = smoothstep(2.38, 2.45, vLocalPos.y) * 0.78;
-          float puntRing = (1.0 - smoothstep(0.01, 0.24, vLocalPos.y)) * (0.28 + fresnel * 0.65);
+          float rimGleam = smoothstep(2.38, 2.45, vLocalPos.y) * 0.85;
+          float puntRing = (1.0 - smoothstep(0.01, 0.25, vLocalPos.y)) * (0.32 + fresnel * 0.72);
+          float bottomGlassTint = (1.0 - smoothstep(0.0, 0.26, vLocalPos.y)) * 0.45;
 
           // Subtle engraved minimalist ml calibration ticks on front glass face
           float frontFace = smoothstep(0.45, 0.75, vLocalPos.z / max(length(vLocalPos.xz), 0.001));
           float tickX = 1.0 - smoothstep(0.04, 0.14, abs(vLocalPos.x));
           float tick1 = 1.0 - smoothstep(0.008, 0.018, abs(vLocalPos.y - 0.98));
           float tick2 = 1.0 - smoothstep(0.008, 0.018, abs(vLocalPos.y - 1.62));
-          float ticks = (tick1 + tick2) * frontFace * tickX * 0.34;
+          float ticks = (tick1 + tick2) * frontFace * tickX * 0.36;
 
-          float whiteSpec = clamp(softbox * 0.52 + rightGlint * 0.62 + rimGleam + puntRing * 0.65 + ticks, 0.0, 0.92);
-          vec3 edgeTint = mix(vec3(0.24, 0.31, 0.27), vec3(1.0, 0.995, 0.98), clamp(whiteSpec * 1.45, 0.0, 1.0));
-          float alpha = clamp(fresnel * 0.36 + whiteSpec * 0.66, 0.0, 0.82);
+          float whiteSpec = clamp(softbox * 0.58 + rightGlint * 0.68 + rimGleam + puntRing * 0.65 + ticks, 0.0, 0.94);
+          vec3 borosilicateBase = mix(vec3(0.22, 0.31, 0.28), vec3(0.76, 0.88, 0.84), bottomGlassTint);
+          vec3 edgeTint = mix(borosilicateBase, vec3(1.0, 0.996, 0.985), clamp(whiteSpec * 1.45, 0.0, 1.0));
+          float alpha = clamp(fresnel * 0.4 + whiteSpec * 0.68 + bottomGlassTint * 0.22, 0.0, 0.85);
           gl_FragColor = vec4(edgeTint, alpha);
         }
       `,
