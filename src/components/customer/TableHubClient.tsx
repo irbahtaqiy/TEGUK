@@ -50,6 +50,51 @@ const CoffeeGlass3D = dynamic(
 export type HubMode = "kopi" | "piring" | "menu";
 type CoffeeInspectorTab = "dasar" | "rasa" | "presisi";
 type BowlInspectorTab = "utama" | "sambal" | "pelengkap";
+type MenuMoodKey =
+  | "all"
+  | "signature"
+  | "segar"
+  | "creamy"
+  | "kuat"
+  | "pedas"
+  | "cemilan";
+
+interface FlyOrb {
+  id: number;
+  src: string;
+  x: number;
+  y: number;
+}
+
+const MENU_MOOD_CHIPS: Array<{ key: MenuMoodKey; label: string }> = [
+  { key: "all", label: "Semua Rasa" },
+  { key: "signature", label: "Andalan TEGUK" },
+  { key: "segar", label: "Segar & Dingin" },
+  { key: "creamy", label: "Creamy & Aren" },
+  { key: "kuat", label: "Kopi Kuat" },
+  { key: "pedas", label: "Pedas Nampol" },
+  { key: "cemilan", label: "Teman Ngopi" },
+];
+
+function itemMatchesMood(item: CatalogMenuItem, mood: MenuMoodKey): boolean {
+  if (mood === "all") return true;
+  if (mood === "signature") return item.isSignature;
+  if (mood === "cemilan") return item.categorySlug === "cemilan-teman-ngopi";
+  const hay = `${item.name} ${item.description} ${item.categorySlug}`.toLowerCase();
+  if (mood === "segar") {
+    return /jeruk|yuzu|berry|tonic|cold|matcha|lemon|lychee|soda|segar/.test(hay);
+  }
+  if (mood === "creamy") {
+    return /aren|susu|oat|almond|latte|creamy|pandan|cokelat|matcha/.test(hay);
+  }
+  if (mood === "kuat") {
+    return /se-trong|setrong|americano|espresso|cold|toraja|hitam|double|bold/.test(hay);
+  }
+  if (mood === "pedas") {
+    return /mercon|balado|merem|sambal|cumi|tongkol|pedas|geprek/.test(hay);
+  }
+  return true;
+}
 
 interface CategoryDTO {
   id: string;
@@ -226,8 +271,14 @@ export function TableHubClient({
   initialMode?: HubMode;
   showEditorialIntro?: boolean;
 }) {
-  const { addItem, savedRecipes, saveRecipeCard, deleteRecipeCard } =
-    useTableCart();
+  const {
+    items: cartItems,
+    addItem,
+    updateQty,
+    savedRecipes,
+    saveRecipeCard,
+    deleteRecipeCard,
+  } = useTableCart();
 
   const [mode, setMode] = useState<HubMode>(initialMode);
   const [coffeeTab, setCoffeeTab] = useState<CoffeeInspectorTab>("dasar");
@@ -236,16 +287,22 @@ export function TableHubClient({
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [flyingOrbs, setFlyingOrbs] = useState<FlyOrb[]>([]);
 
   // Catalog state
   const [categories, setCategories] = useState<CategoryDTO[]>([]);
   const [items, setItems] = useState<CatalogMenuItem[]>([]);
   const [recentOrders, setRecentOrders] = useState<RecentOrderDTO[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>("all");
+  const [activeMood, setActiveMood] = useState<MenuMoodKey>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedItem, setSelectedItem] = useState<CatalogMenuItem | null>(null);
   const [selectedMods, setSelectedMods] = useState<Record<string, string>>({});
   const [modalQty, setModalQty] = useState(1);
+  const [pairingPick, setPairingPick] = useState<{
+    drink: CatalogMenuItem;
+    food: CatalogMenuItem;
+  } | null>(null);
 
   // Coffee builder interactive 3D state
   const [coffeeComponents, setCoffeeComponents] = useState<BuilderComponentDTO[]>([]);
@@ -612,6 +669,13 @@ export function TableHubClient({
 
   function handleAddCoffeeToCart() {
     const cleanName = coffee.customName?.trim() || undefined;
+    const visualThumb = isCitrus
+      ? "/images/menu/kopi-jeruk-coldbrew.jpg"
+      : coffee.milk === "milk_oat"
+        ? "/images/menu/kopi-oat-almond.jpg"
+        : coffee.finishing === "finish_jelly"
+          ? "/images/menu/kopi-setrong-jelly.jpg"
+          : "/images/menu/es-kopi-aren.jpg";
     addItem({
       clientId: `custom-coffee-${Date.now()}`,
       itemType: "CUSTOM_COFFEE",
@@ -624,6 +688,7 @@ export function TableHubClient({
       quantity: 1,
       summaryLines: coffeeSummary,
       coffeeConfig: { ...coffee, customName: cleanName },
+      visualKey: visualThumb,
     });
     soundFx.playAddCart();
     showToast(`${cleanName || "Racikan Kopi"} masuk keranjang.`);
@@ -768,6 +833,10 @@ export function TableHubClient({
 
   function handleAddBowlToCart() {
     const cleanName = bowl.customName?.trim() || undefined;
+    const protComp = bowlByCode.get(bowl.protein);
+    const visualThumb = protComp
+      ? getCutoutPath(protComp, "/images/menu/nasi-merem-melek.jpg")
+      : "/images/menu/nasi-merem-melek.jpg";
     addItem({
       clientId: `custom-bowl-${Date.now()}`,
       itemType: "CUSTOM_BOWL",
@@ -780,6 +849,7 @@ export function TableHubClient({
       quantity: 1,
       summaryLines: bowlSummary,
       bowlConfig: { ...bowl, customName: cleanName },
+      visualKey: visualThumb,
     });
     soundFx.playAddCart();
     showToast(`${cleanName || "Piring Warung"} masuk keranjang.`);
@@ -805,14 +875,154 @@ export function TableHubClient({
     return items.filter((item) => {
       const catMatch =
         activeCategory === "all" || item.categorySlug === activeCategory;
+      const moodMatch = itemMatchesMood(item, activeMood);
       const q = searchQuery.trim().toLowerCase();
       const queryMatch =
         !q ||
         item.name.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q);
-      return catMatch && queryMatch;
+      return catMatch && moodMatch && queryMatch;
     });
-  }, [items, activeCategory, searchQuery]);
+  }, [items, activeCategory, activeMood, searchQuery]);
+
+  // Contextual smart pairing suggestions based on cart composition
+  const smartPairings = useMemo(() => {
+    if (items.length === 0) return [];
+    const hasBarista = cartItems.some((c) => c.station === "BARISTA");
+    const hasKitchen = cartItems.some((c) => c.station === "KITCHEN");
+    const inCartIds = new Set(
+      cartItems.map((c) => c.menuItemId).filter(Boolean) as string[]
+    );
+    const pool = items.filter((it) => it.isAvailable && !inCartIds.has(it.id));
+
+    if (hasBarista && !hasKitchen) {
+      return pool
+        .filter((it) => it.station === "KITCHEN")
+        .sort((a, b) => Number(b.isSignature) - Number(a.isSignature))
+        .slice(0, 3);
+    }
+    if (hasKitchen && !hasBarista) {
+      return pool
+        .filter((it) => it.station === "BARISTA")
+        .sort((a, b) => Number(b.isSignature) - Number(a.isSignature))
+        .slice(0, 3);
+    }
+    return [];
+  }, [items, cartItems]);
+
+  function launchFlyToCart(src: string, sourceEl?: HTMLElement | null) {
+    if (
+      typeof window === "undefined" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    const rect = sourceEl?.getBoundingClientRect();
+    const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+    const y = rect ? rect.top + rect.height / 2 : window.innerHeight * 0.45;
+    const id = Date.now() + Math.floor(Math.random() * 1000);
+    setFlyingOrbs((prev) => [...prev.slice(-4), { id, src, x, y }]);
+    setTimeout(() => {
+      setFlyingOrbs((prev) => prev.filter((o) => o.id !== id));
+    }, 560);
+  }
+
+  function handleQuickAddMenuItem(
+    item: CatalogMenuItem,
+    sourceEl?: HTMLElement | null
+  ) {
+    if (!item.isAvailable) return;
+    const defaults: Record<string, string> = {};
+    const summary: string[] = [];
+    let delta = 0;
+    for (const g of item.modifiers) {
+      const opt = g.options[0];
+      if (opt) {
+        defaults[g.key] = opt.label;
+        delta += opt.priceDelta;
+        summary.push(`${g.label}: ${opt.label}`);
+      }
+    }
+    addItem({
+      clientId: `sig-${item.id}-${Date.now()}`,
+      itemType: "SIGNATURE",
+      station: item.station,
+      menuItemId: item.id,
+      title: item.name,
+      unitPrice: item.basePrice + delta,
+      quantity: 1,
+      summaryLines: summary,
+      selectedModifiers: defaults,
+      visualKey: item.visualKey,
+    });
+    launchFlyToCart(item.visualKey, sourceEl);
+    soundFx.playAddCart();
+    showToast(`${item.name} masuk keranjang.`);
+  }
+
+  function getCartEntryForMenuItem(menuItemId: string) {
+    const matches = cartItems.filter(
+      (c) => c.itemType === "SIGNATURE" && c.menuItemId === menuItemId
+    );
+    if (matches.length === 0) return null;
+    const totalQty = matches.reduce((sum, m) => sum + m.quantity, 0);
+    return { totalQty, latestClientId: matches[matches.length - 1].clientId };
+  }
+
+  function handlePickRandomPairing() {
+    const drinks = items.filter((i) => i.isAvailable && i.station === "BARISTA");
+    const foods = items.filter((i) => i.isAvailable && i.station === "KITCHEN");
+    if (drinks.length === 0 || foods.length === 0) return;
+    const drink = drinks[Math.floor(Math.random() * drinks.length)];
+    const food = foods[Math.floor(Math.random() * foods.length)];
+    setPairingPick({ drink, food });
+    soundFx.playPlateDrop();
+  }
+
+  function handleRemixMenuIn3D(item: CatalogMenuItem) {
+    const hay = `${item.name} ${item.description} ${item.categorySlug}`.toLowerCase();
+    const next: CoffeeRecipeConfig = {
+      ...DEFAULT_COFFEE,
+      customName: `${item.name} (Racik)`,
+    };
+    if (/panas|hot/.test(hay)) {
+      next.vessel = "vessel_hot_reg";
+      next.ice = "ice_none";
+    }
+    if (/oat|almond|nabati/.test(hay)) next.milk = "milk_oat";
+    else if (/jeruk|yuzu|citrus/.test(hay)) next.milk = "milk_orange";
+    else if (/tonic|soda/.test(hay)) next.milk = "milk_tonic";
+    else if (/americano|hitam|black/.test(hay)) next.milk = "milk_none";
+
+    if (/cold brew|coldbrew/.test(hay)) next.bean = "bean_coldbrew";
+    else if (/se-trong|setrong|toraja/.test(hay)) {
+      next.bean = "bean_toraja";
+      next.shot = "shot_triple";
+    } else if (/gayo|honey/.test(hay)) next.bean = "bean_gayo";
+
+    if (/durian|duren/.test(hay)) next.syrup = "syrup_duren";
+    else if (/pandan/.test(hay)) next.syrup = "syrup_pandan";
+    else if (/madu|sayang/.test(hay)) next.syrup = "syrup_madu";
+    else if (/americano|hitam/.test(hay)) {
+      next.syrup = "syrup_none";
+      next.sweetness = "sweet_0";
+      next.sweetnessPct = 0;
+    }
+
+    if (/jelly/.test(hay)) next.finishing = "finish_jelly";
+    else if (/foam|sea salt/.test(hay)) next.finishing = "finish_foam";
+
+    setCoffee(next);
+    setCoffeeConstraint(null);
+    setSelectedItem(null);
+    setMode("kopi");
+    setCoffeeStatusPill(`${item.name} siap dimodifikasi 3D`);
+    triggerPourFx("espresso");
+    if (next.ice !== "ice_none") {
+      setTimeout(() => triggerIceFx(), 180);
+    }
+    showToast(`${item.name} dimuat ke Studio 3D.`);
+  }
 
   const modalUnitPrice = useMemo(() => {
     if (!selectedItem) return 0;
@@ -1013,13 +1223,52 @@ export function TableHubClient({
     e.dataTransfer.effectAllowed = "copy";
   }
 
-  return (
+    return (
     <div className="mx-auto max-w-[1200px] px-4 pt-4 sm:px-8 sm:pt-5">
+      {/* Parabolic Fly-to-Cart Micro-Interaction */}
+      <AnimatePresence>
+        {flyingOrbs.map((orb) => (
+          <motion.div
+            key={orb.id}
+            initial={{
+              x: orb.x - 22,
+              y: orb.y - 22,
+              scale: 1,
+              opacity: 0.96,
+            }}
+            animate={{
+              x:
+                typeof window !== "undefined"
+                  ? window.innerWidth / 2 - 14
+                  : orb.x,
+              y:
+                typeof window !== "undefined"
+                  ? window.innerHeight - 40
+                  : orb.y + 240,
+              scale: 0.32,
+              opacity: 0.15,
+            }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
+            aria-hidden="true"
+            className="pointer-events-none fixed left-0 top-0 z-50 h-11 w-11 overflow-hidden rounded-full border-2 border-white shadow-lg"
+          >
+            <img
+              src={orb.src}
+              alt=""
+              width={44}
+              height={44}
+              className="h-full w-full object-cover"
+            />
+          </motion.div>
+        ))}
+      </AnimatePresence>
+
       {toastMsg ? (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 left-1/2 z-40 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#232A26] px-4 py-2 text-xs font-semibold text-white shadow-lg"
+          className="fixed left-1/2 top-20 z-40 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#232A26] px-4 py-2 text-xs font-semibold text-white shadow-lg"
         >
           {toastMsg}
         </div>
@@ -2624,7 +2873,7 @@ export function TableHubClient({
       ) : null}
 
       {/* ====================================================================
-          MODE 3: MENU SIAP SAJI (Visual Category Chips + Airy 2-Col Catalog)
+          MODE 3: MENU INTERAKTIF (Mood Discovery + 1-Tap Quick-Add + Smart Pairing)
           ==================================================================== */}
       {!loading && !errorMsg && mode === "menu" ? (
         <section aria-label="Menu Siap Saji" className="mt-5 space-y-5">
@@ -2674,11 +2923,165 @@ export function TableHubClient({
             </div>
           ) : null}
 
+          {/* Interactive Mood & Craving Discovery Strip + Random Pairing Concierge */}
+          <div className="rounded-[22px] border border-[#E3DED5] bg-white p-3.5 shadow-[0_4px_18px_rgba(35,42,38,0.03)] sm:p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+                <span className="shrink-0 text-xs font-semibold text-[#525E57]">
+                  Selera:
+                </span>
+                {MENU_MOOD_CHIPS.map((chip) => {
+                  const active = activeMood === chip.key;
+                  return (
+                    <button
+                      key={chip.key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        setActiveMood(chip.key);
+                        setActiveCategory("all");
+                      }}
+                      className={`press-tactile min-h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                        active
+                          ? "border-[#356854] bg-[#356854] text-white"
+                          : "border-[#E3DED5] bg-[#FAF7F2] text-[#232A26] hover:bg-[#EAF2EC]"
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={handlePickRandomPairing}
+                className="press-tactile inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#E7D3C7] bg-[#F7ECE6] px-4 text-xs font-semibold text-[#232A26] hover:bg-[#EFE0D7]"
+              >
+                <span>Pilihkan Pasangan</span>
+              </button>
+            </div>
+
+            {/* Interactive Random Pairing Card */}
+            <AnimatePresence>
+              {pairingPick ? (
+                <motion.div
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22 }}
+                  className="mt-3.5 flex flex-col justify-between gap-3 rounded-[18px] border border-[#DCE6DF] bg-[#EAF2EC] p-3.5 sm:flex-row sm:items-center"
+                >
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex items-center -space-x-2">
+                      <img
+                        src={pairingPick.drink.visualKey}
+                        alt={pairingPick.drink.name}
+                        width={44}
+                        height={44}
+                        className="h-11 w-11 rounded-full border-2 border-white object-cover shadow-xs"
+                      />
+                      <img
+                        src={pairingPick.food.visualKey}
+                        alt={pairingPick.food.name}
+                        width={44}
+                        height={44}
+                        className="h-11 w-11 rounded-full border-2 border-white object-cover shadow-xs"
+                      />
+                    </div>
+                    <div>
+                      <p className="font-mono-spec text-[10px] font-medium uppercase tracking-wider text-[#356854]">
+                        Rekomendasi Kopi + Warung
+                      </p>
+                      <p className="text-sm font-semibold text-[#232A26]">
+                        {pairingPick.drink.name} + {pairingPick.food.name}
+                      </p>
+                      <p className="font-mono-spec text-xs font-medium text-[#9A4E31]">
+                        {formatRupiah(
+                          pairingPick.drink.basePrice + pairingPick.food.basePrice
+                        )}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handlePickRandomPairing}
+                      className="press-tactile min-h-10 rounded-full border border-[#DCE6DF] bg-white px-3.5 text-xs font-semibold text-[#232A26] hover:bg-[#FAF7F2]"
+                    >
+                      Acak Lagi
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        handleQuickAddMenuItem(pairingPick.drink, e.currentTarget);
+                        handleQuickAddMenuItem(pairingPick.food, e.currentTarget);
+                        setPairingPick(null);
+                      }}
+                      className="press-tactile min-h-10 rounded-full bg-[#356854] px-4 text-xs font-semibold text-white hover:bg-[#295242]"
+                    >
+                      Tambah Keduanya
+                    </button>
+                  </div>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+          </div>
+
+          {/* Contextual Smart Pairing Strip when cart has only Drink or only Food */}
+          {smartPairings.length > 0 ? (
+            <div className="rounded-[20px] border border-[#E7D3C7] bg-[#F9EFE5] p-3.5 sm:p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-[#232A26]">
+                  Pasangan cocok buat melengkapi pesanan meja Anda
+                </p>
+                <span className="font-mono-spec text-[11px] font-medium text-[#9A4E31]">
+                  1-ketuk tambah
+                </span>
+              </div>
+              <div className="mt-2.5 flex gap-2.5 overflow-x-auto pb-0.5">
+                {smartPairings.map((pair) => (
+                  <div
+                    key={pair.id}
+                    className="flex min-w-56 shrink-0 items-center justify-between gap-2.5 rounded-[16px] border border-[#E3DED5] bg-white p-2.5"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <img
+                        src={pair.visualKey}
+                        alt={pair.name}
+                        width={42}
+                        height={42}
+                        className="h-10 w-10 shrink-0 rounded-[10px] object-cover"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-[#232A26]">
+                          {pair.name}
+                        </p>
+                        <p className="font-mono-spec text-[11px] font-medium text-[#9A4E31]">
+                          {formatRupiah(pair.basePrice)}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => handleQuickAddMenuItem(pair, e.currentTarget)}
+                      aria-label={`Tambah pasangan ${pair.name}`}
+                      className="press-tactile flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#356854] text-base font-semibold text-white hover:bg-[#295242]"
+                    >
+                      +
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div
               role="tablist"
               aria-label="Kategori menu"
-              className="flex flex-wrap gap-2"
+              className="flex flex-nowrap gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible lg:pb-0"
             >
               <button
                 type="button"
@@ -2687,7 +3090,7 @@ export function TableHubClient({
                 onClick={() => setActiveCategory("all")}
                 className={`press-tactile inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 text-xs font-semibold ${
                   activeCategory === "all"
-                    ? "bg-[#232A26] text-white"
+                    ? "bg-[#356854] text-white"
                     : "border border-[#E3DED5] bg-white text-[#232A26] hover:bg-[#EAF2EC]"
                 }`}
               >
@@ -2698,7 +3101,7 @@ export function TableHubClient({
                   height={28}
                   className="h-7 w-7 rounded-full object-cover"
                 />
-                <span>Semua Menu ({items.length})</span>
+                <span>Semua ({items.length})</span>
               </button>
               {categories.map((cat) => (
                 <button
@@ -2709,7 +3112,7 @@ export function TableHubClient({
                   onClick={() => setActiveCategory(cat.slug)}
                   className={`press-tactile inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 text-xs font-semibold ${
                     activeCategory === cat.slug
-                      ? "bg-[#232A26] text-white"
+                      ? "bg-[#356854] text-white"
                       : "border border-[#E3DED5] bg-white text-[#232A26] hover:bg-[#EAF2EC]"
                   }`}
                 >
@@ -2750,6 +3153,7 @@ export function TableHubClient({
                 onClick={() => {
                   setSearchQuery("");
                   setActiveCategory("all");
+                  setActiveMood("all");
                 }}
                 className="press-tactile mt-3 min-h-10 rounded-full bg-[#EAF2EC] px-4 text-xs font-semibold text-[#232A26]"
               >
@@ -2758,46 +3162,124 @@ export function TableHubClient({
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {filteredItems.map((item, idx) => (
-                <article
-                  key={item.id}
-                  className={`photo-zoom-frame flex items-center gap-4 rounded-[20px] border border-[#E3DED5] bg-white p-3.5 ${
-                    item.isAvailable ? "" : "opacity-60"
-                  }`}
-                >
-                  <div className="shrink-0 overflow-hidden rounded-[14px]">
-                    <MenuPhoto
-                      src={item.visualKey}
-                      alt={item.name}
-                      priority={idx < 10}
-                      className="h-22 w-22 sm:h-24 sm:w-24"
-                    />
-                  </div>
-                  <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
-                    <div>
-                      <h3 className="font-display text-base font-medium leading-snug text-[#232A26]">
-                        {item.name}
-                      </h3>
-                      <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[#525E57]">
-                        {item.description}
-                      </p>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono-spec text-sm font-medium text-[#9A4E31]">
-                        {formatRupiah(item.basePrice)}
-                      </span>
+              {filteredItems.map((item, idx) => {
+                const inCart = getCartEntryForMenuItem(item.id);
+                return (
+                  <article
+                    key={item.id}
+                    className={`photo-zoom-frame flex items-center gap-3.5 rounded-[22px] border p-3.5 transition-colors ${
+                      inCart
+                        ? "border-[#356854] bg-[#FBFDFB]"
+                        : "border-[#E3DED5] bg-white hover:border-[#C8D4CC]"
+                    } ${item.isAvailable ? "" : "opacity-60"}`}
+                  >
+                    <button
+                      type="button"
+                      disabled={!item.isAvailable}
+                      onClick={() => openItemModal(item)}
+                      className="relative shrink-0 overflow-hidden rounded-[16px] text-left"
+                      aria-label={`Lihat detail dan opsi ${item.name}`}
+                    >
+                      <MenuPhoto
+                        src={item.visualKey}
+                        alt={item.name}
+                        priority={idx < 10}
+                        className="h-20 w-20 sm:h-24 sm:w-24"
+                      />
+                      {item.isSignature ? (
+                        <span className="font-mono-spec absolute left-1.5 top-1.5 rounded-full bg-[#232A26]/85 px-2 py-0.5 text-[9px] font-medium uppercase tracking-wider text-white">
+                          Andalan
+                        </span>
+                      ) : null}
+                    </button>
+
+                    <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
                       <button
                         type="button"
                         disabled={!item.isAvailable}
                         onClick={() => openItemModal(item)}
-                        className="press-tactile min-h-10 rounded-full bg-[#EAF2EC] px-4 text-xs font-semibold text-[#232A26] hover:bg-[#356854] hover:text-white disabled:opacity-50"
+                        className="text-left"
                       >
-                        {item.isAvailable ? "Tambah" : "Habis"}
+                        <div className="flex items-center gap-1.5">
+                          <h3 className="truncate font-display text-base font-medium leading-snug text-[#232A26]">
+                            {item.name}
+                          </h3>
+                        </div>
+                        <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[#525E57]">
+                          {item.description}
+                        </p>
                       </button>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="font-mono-spec block whitespace-nowrap text-sm font-medium text-[#9A4E31]">
+                            {formatRupiah(item.basePrice)}
+                          </span>
+                          <span className="block truncate text-[11px] text-[#525E57]">
+                            ~{item.prepMinutes} mnt
+                            {item.modifiers.length > 0 ? (
+                              <span className="hidden sm:inline"> · Bisa atur rasa</span>
+                            ) : null}
+                          </span>
+                        </div>
+
+                        {!item.isAvailable ? (
+                          <span className="shrink-0 rounded-full bg-[#F3EDE2] px-3 py-1.5 text-xs font-semibold text-[#525E57]">
+                            Habis
+                          </span>
+                        ) : inCart ? (
+                          <div className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#356854] bg-[#EAF2EC] p-0.5">
+                            <button
+                              type="button"
+                              onClick={() => updateQty(inCart.latestClientId, -1)}
+                              aria-label={`Kurangi ${item.name}`}
+                              className="press-tactile flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-semibold text-[#232A26] hover:bg-[#FAF7F2]"
+                            >
+                              -
+                            </button>
+                            <span className="font-mono-spec w-6 text-center text-xs font-semibold text-[#232A26]">
+                              {inCart.totalQty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) =>
+                                handleQuickAddMenuItem(item, e.currentTarget)
+                              }
+                              aria-label={`Tambah satu lagi ${item.name}`}
+                              className="press-tactile flex h-9 w-9 items-center justify-center rounded-full bg-[#356854] text-sm font-semibold text-white hover:bg-[#295242]"
+                            >
+                              +
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            {item.modifiers.length > 0 ? (
+                              <button
+                                type="button"
+                                onClick={() => openItemModal(item)}
+                                className="press-tactile min-h-10 rounded-full border border-[#E3DED5] bg-[#FAF7F2] px-3 text-xs font-semibold text-[#232A26] hover:bg-[#F3EDE2]"
+                              >
+                                Atur
+                              </button>
+                            ) : null}
+                            <button
+                              type="button"
+                              onClick={(e) =>
+                                handleQuickAddMenuItem(item, e.currentTarget)
+                              }
+                              aria-label={`Tambah cepat ${item.name}`}
+                              className="press-tactile inline-flex min-h-10 min-w-10 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[#356854] px-3 text-xs font-semibold text-white hover:bg-[#295242] sm:px-3.5"
+                            >
+                              <span aria-hidden="true">+</span>
+                              <span className="hidden sm:inline">Tambah</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>
@@ -2837,9 +3319,22 @@ export function TableHubClient({
                 priority
                 className="h-22 w-22 shrink-0"
               />
-              <p className="text-sm leading-relaxed text-[#525E57]">
-                {selectedItem.description}
-              </p>
+              <div className="min-w-0 flex-1 space-y-2">
+                <p className="text-sm leading-relaxed text-[#525E57]">
+                  {selectedItem.description}
+                </p>
+                {selectedItem.station === "BARISTA" &&
+                selectedItem.categorySlug !== "bukan-kopi" ? (
+                  <button
+                    type="button"
+                    onClick={() => handleRemixMenuIn3D(selectedItem)}
+                    className="press-tactile inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#DCE6DF] bg-[#EAF2EC] px-3.5 text-xs font-semibold text-[#356854] hover:bg-[#DCEBE0]"
+                  >
+                    <CoffeeCupIcon className="h-3.5 w-3.5" />
+                    <span>Racik di Studio 3D</span>
+                  </button>
+                ) : null}
+              </div>
             </div>
 
             {selectedItem.modifiers.map((group) => (

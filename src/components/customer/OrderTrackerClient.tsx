@@ -55,6 +55,12 @@ interface OrderDetailDTO {
 }
 
 const STAGES: TicketStatus[] = ["WAITING", "PREPARING", "READY", "SERVED"];
+const STAGE_SHORT_LABEL: Record<TicketStatus, string> = {
+  WAITING: "Antrean",
+  PREPARING: "Diracik",
+  READY: "Siap",
+  SERVED: "Di Meja",
+};
 
 export function OrderTrackerClient({
   tableCode,
@@ -72,6 +78,7 @@ export function OrderTrackerClient({
   const [settling, setSettling] = useState(false);
   const [countdown, setCountdown] = useState<string>("");
   const [serviceOpen, setServiceOpen] = useState(false);
+  const [copiedBill, setCopiedBill] = useState(false);
 
   const fetchOrder = useCallback(async () => {
     try {
@@ -167,6 +174,25 @@ export function OrderTrackerClient({
     link.href = order.qrisDataUrl;
     link.download = `QRIS-TEGUK-${order.orderNumber}.png`;
     link.click();
+  }
+
+  async function handleCopySplitBill() {
+    if (!order) return;
+    const lines = [
+      `TEGUK Kopi & Warung (${order.table.name})`,
+      `Pesanan ${order.orderNumber} · ${order.customerName}`,
+      ...order.items.map(
+        (it) => `- ${it.quantity}x ${it.title}: ${formatRupiah(it.unitPrice * it.quantity)}`
+      ),
+      `Total (termasuk layanan & PB1): ${formatRupiah(order.grandTotal)}`,
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setCopiedBill(true);
+      setTimeout(() => setCopiedBill(false), 2200);
+    } catch {
+      // Clipboard blocked in non-secure context
+    }
   }
 
   const menuHref = `/m/${encodeURIComponent(tableCode)}?t=${encodeURIComponent(tableToken)}`;
@@ -367,10 +393,18 @@ export function OrderTrackerClient({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div
+            className={`grid grid-cols-1 gap-4 ${
+              baristaItems.length > 0 && kitchenItems.length > 0
+                ? "md:grid-cols-2"
+                : ""
+            }`}
+          >
             {baristaItems.length > 0 ? (
               <StationProgressCard
                 title="Station Barista (Minuman)"
+                etaLabel="~4 mnt"
+                tone="sage"
                 icon={<CoffeeCupIcon className="h-5 w-5 text-[#356854]" />}
                 items={baristaItems}
               />
@@ -379,6 +413,8 @@ export function OrderTrackerClient({
             {kitchenItems.length > 0 ? (
               <StationProgressCard
                 title="Station Dapur Warung (Makanan)"
+                etaLabel="~8 mnt"
+                tone="peach"
                 icon={<BowlIcon className="h-5 w-5 text-[#9A4E31]" />}
                 items={kitchenItems}
               />
@@ -389,13 +425,22 @@ export function OrderTrackerClient({
 
       {/* Digital Receipt */}
       <section className="rounded-[24px] border border-[#E3DED5] bg-white p-5">
-        <div className="flex items-center justify-between gap-2 border-b border-[#E3DED5] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3DED5] pb-3">
           <h2 className="font-display text-lg font-medium text-[#232A26]">
             Struk Digital Pesanan
           </h2>
-          <span className="font-mono-spec rounded-full bg-[#F3EDE2] px-3 py-1 text-xs font-medium text-[#232A26]">
-            {PAYMENT_STATUS_LABEL[order.paymentStatus]}
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopySplitBill}
+              className="press-tactile min-h-8 rounded-full border border-[#E3DED5] bg-[#FAF7F2] px-3 text-xs font-semibold text-[#232A26] hover:bg-[#EAF2EC]"
+            >
+              {copiedBill ? "Ringkasan Tersalin" : "Salin Patungan"}
+            </button>
+            <span className="font-mono-spec rounded-full bg-[#F3EDE2] px-3 py-1 text-xs font-medium text-[#232A26]">
+              {PAYMENT_STATUS_LABEL[order.paymentStatus]}
+            </span>
+          </div>
         </div>
 
         <ul className="mt-3 divide-y divide-[#E3DED5]/80">
@@ -479,27 +524,41 @@ export function OrderTrackerClient({
 
 function StationProgressCard({
   title,
+  etaLabel,
+  tone,
   icon,
   items,
 }: {
   title: string;
+  etaLabel: string;
+  tone: "sage" | "peach";
   icon: React.ReactNode;
   items: OrderDetailDTO["items"];
 }) {
+  const accentBar = tone === "sage" ? "bg-[#356854]" : "bg-[#9A4E31]";
+  const etaClass =
+    tone === "sage"
+      ? "bg-[#EAF2EC] text-[#356854]"
+      : "bg-[#F7ECE6] text-[#9A4E31]";
   return (
-    <div className="rounded-[20px] border border-[#E3DED5] bg-white p-4">
-      <div className="flex items-center gap-2 border-b border-[#E3DED5] pb-3">
-        {icon}
-        <h3 className="font-display text-base font-medium text-[#232A26]">
-          {title}
-        </h3>
+    <div className="rounded-[22px] border border-[#E3DED5] bg-white p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-2 border-b border-[#E3DED5] pb-3">
+        <div className="flex items-center gap-2">
+          {icon}
+          <h3 className="font-display text-base font-medium text-[#232A26]">
+            {title}
+          </h3>
+        </div>
+        <span className={`font-mono-spec rounded-full px-2.5 py-0.5 text-[11px] font-medium ${etaClass}`}>
+          {etaLabel}
+        </span>
       </div>
 
-      <ul className="mt-3 space-y-3.5">
+      <ul className="mt-3.5 space-y-4">
         {items.map((item) => {
           const currentIdx = STAGES.indexOf(item.ticketStatus);
           return (
-            <li key={item.id} className="space-y-2">
+            <li key={item.id} className="space-y-2.5">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-sm font-semibold text-[#232A26]">
                   {item.quantity}x {item.title}
@@ -516,15 +575,26 @@ function StationProgressCard({
                   {TICKET_STATUS_LABEL[item.ticketStatus]}
                 </span>
               </div>
-              <div className="grid grid-cols-4 gap-1" aria-hidden="true">
-                {STAGES.map((stage, idx) => (
-                  <div
-                    key={stage}
-                    className={`h-1.5 rounded-full ${
-                      idx <= currentIdx ? "bg-[#356854]" : "bg-[#E3DED5]"
-                    }`}
-                  />
-                ))}
+              <div className="grid grid-cols-4 gap-1.5">
+                {STAGES.map((stage, idx) => {
+                  const done = idx <= currentIdx;
+                  return (
+                    <div key={stage} className="space-y-1">
+                      <div
+                        className={`h-1.5 rounded-full transition-colors ${
+                          done ? accentBar : "bg-[#E3DED5]"
+                        }`}
+                      />
+                      <span
+                        className={`block text-[10px] font-semibold ${
+                          done ? "text-[#232A26]" : "text-[#525E57]"
+                        }`}
+                      >
+                        {STAGE_SHORT_LABEL[stage]}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </li>
           );

@@ -10,6 +10,7 @@ import { ModalDialog } from "@/components/ui/ModalDialog";
 import {
   BellServiceIcon,
   CartBagIcon,
+  CheckMarkIcon,
   KalaLogo,
   QrCodeIcon,
 } from "@/components/icons/KalaIcons";
@@ -160,8 +161,8 @@ function HomeHubInner({
               onClick={() => setSelectedArea("all")}
               className={`press-tactile min-h-10 rounded-full px-3.5 text-xs font-semibold ${
                 selectedArea === "all"
-                  ? "bg-[#232A26] text-white"
-                  : "border border-[#E3DED5] bg-white text-[#525E57]"
+                  ? "bg-[#356854] text-white"
+                  : "border border-[#E3DED5] bg-white text-[#525E57] hover:bg-[#EAF2EC]"
               }`}
             >
               Semua Area
@@ -173,8 +174,8 @@ function HomeHubInner({
                 onClick={() => setSelectedArea(area)}
                 className={`press-tactile min-h-10 rounded-full px-3.5 text-xs font-semibold ${
                   selectedArea === area
-                    ? "bg-[#232A26] text-white"
-                    : "border border-[#E3DED5] bg-white text-[#525E57]"
+                    ? "bg-[#356854] text-white"
+                    : "border border-[#E3DED5] bg-white text-[#525E57] hover:bg-[#EAF2EC]"
                 }`}
               >
                 {area}
@@ -185,6 +186,12 @@ function HomeHubInner({
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {filteredTables.map((t) => {
               const isSelected = t.code === activeTable.code;
+              const areaTone =
+                t.area === "Kebun Jati"
+                  ? "bg-[#F9EFE5] text-[#9A4E31]"
+                  : t.area === "Barista Bar"
+                    ? "bg-[#E6F2F2] text-[#425552]"
+                    : "bg-[#EAF2EC] text-[#356854]";
               return (
                 <button
                   key={t.id}
@@ -193,21 +200,34 @@ function HomeHubInner({
                     onSelectTable(t);
                     setTableModalOpen(false);
                   }}
-                  className={`press-tactile flex min-h-20 flex-col justify-between rounded-[14px] border p-3.5 text-left ${
+                  className={`press-tactile relative flex min-h-24 flex-col justify-between rounded-[16px] border p-3.5 text-left transition-colors ${
                     isSelected
-                      ? "border-[#356854] bg-[#EAF2EC]"
+                      ? "border-[#356854] bg-[#EAF2EC] shadow-[0_4px_14px_rgba(53,104,84,0.1)]"
                       : "border-[#E3DED5] bg-white hover:bg-[#F3EDE2]"
                   }`}
                 >
-                  <span className="font-mono-spec text-base font-medium text-[#232A26]">
-                    {t.code}
-                  </span>
-                  <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono-spec text-base font-medium text-[#232A26]">
+                      {t.code}
+                    </span>
+                    {isSelected ? (
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#356854] text-white">
+                        <CheckMarkIcon className="h-3 w-3" />
+                      </span>
+                    ) : (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${areaTone}`}
+                      >
+                        {t.seats} kursi
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-2">
                     <span className="block text-xs font-semibold text-[#232A26]">
                       {t.name}
                     </span>
-                    <span className="block text-[11px] text-[#525E57]">
-                      {t.area} ({t.seats} kursi)
+                    <span className="mt-0.5 block text-[11px] text-[#525E57]">
+                      {t.area}
                     </span>
                   </div>
                 </button>

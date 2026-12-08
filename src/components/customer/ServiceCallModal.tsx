@@ -22,6 +22,47 @@ const REQUEST_OPTIONS: ServiceRequestType[] = [
   "CALL_STAFF",
 ];
 
+const QUICK_NOTES = ["2 sedotan", "Tambah es batu", "Sambal dipisah", "Minta sendok garpu"];
+
+function ServiceOptionIcon({ type }: { type: ServiceRequestType }) {
+  if (type === "WATER") {
+    return (
+      <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4 text-[#356854]" aria-hidden="true">
+        <path d="M10 3.2C10 3.2 5.2 8.8 5.2 12.2C5.2 14.9 7.35 17 10 17C12.65 17 14.8 14.9 14.8 12.2C14.8 8.8 10 3.2 10 3.2Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (type === "CUTLERY") {
+    return (
+      <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4 text-[#9A4E31]" aria-hidden="true">
+        <path d="M6.5 3.5V9.5M4.5 3.5V7.5C4.5 8.6 5.4 9.5 6.5 9.5C7.6 9.5 8.5 8.6 8.5 7.5V3.5M6.5 9.5V16.5M13.5 3.5V16.5M13.5 3.5C15 4.2 15.6 6.2 15.6 8.5H13.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (type === "TISSUE") {
+    return (
+      <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4 text-[#425552]" aria-hidden="true">
+        <rect x="3.5" y="8" width="13" height="8" rx="2" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M7.5 8L9.2 4.5H12.5L11.5 8" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (type === "CLEAN_TABLE") {
+    return (
+      <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4 text-[#356854]" aria-hidden="true">
+        <path d="M10 3.5L11.3 7.2L15 8.5L11.3 9.8L10 13.5L8.7 9.8L5 8.5L8.7 7.2L10 3.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M14.5 13L15.2 14.8L17 15.5L15.2 16.2L14.5 18L13.8 16.2L12 15.5L13.8 14.8L14.5 13Z" fill="currentColor" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4 text-[#9A4E31]" aria-hidden="true">
+      <path d="M10 4.5C7.1 4.5 4.8 6.8 4.8 9.7V13.5H15.2V9.7C15.2 6.8 12.9 4.5 10 4.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M3.5 15.5H16.5M10 3V4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function ServiceCallModal({
   open,
   onClose,
@@ -112,7 +153,12 @@ export function ServiceCallModal({
                       : "border-[#E3DED5] bg-white text-[#232A26] hover:bg-[#F3EDE2]"
                   }`}
                 >
-                  <span>{SERVICE_REQUEST_LABEL[reqType]}</span>
+                  <span className="inline-flex items-center gap-2.5">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2]">
+                      <ServiceOptionIcon type={reqType} />
+                    </span>
+                    <span>{SERVICE_REQUEST_LABEL[reqType]}</span>
+                  </span>
                   <span
                     className={`h-4 w-4 rounded-full border-2 ${
                       active
@@ -132,6 +178,20 @@ export function ServiceCallModal({
             >
               Catatan tambahan (opsional)
             </label>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {QUICK_NOTES.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() =>
+                    setNote((prev) => (prev ? `${prev}, ${chip}` : chip))
+                  }
+                  className="press-tactile min-h-8 rounded-full border border-[#E3DED5] bg-[#FAF7F2] px-3 text-[11px] font-semibold text-[#525E57] hover:bg-[#EAF2EC] hover:text-[#232A26]"
+                >
+                  + {chip}
+                </button>
+              ))}
+            </div>
             <input
               id="service-call-note"
               type="text"
@@ -139,7 +199,7 @@ export function ServiceCallModal({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Contoh: Butuh 2 sendok dan 1 sedotan"
-              className="mt-1.5 min-h-11 w-full rounded-[12px] border border-[#E3DED5] bg-white px-3.5 text-sm text-[#232A26]"
+              className="mt-2 min-h-11 w-full rounded-[12px] border border-[#E3DED5] bg-white px-3.5 text-sm text-[#232A26]"
             />
           </div>
 

@@ -60,39 +60,52 @@ export function StaffLoginClient({
     }
   }
 
+  function appendDigit(digit: string) {
+    setErrorMsg(null);
+    setPin((prev) => (prev.length < 4 ? `${prev}${digit}` : prev));
+  }
+
+  function backspaceDigit() {
+    setErrorMsg(null);
+    setPin((prev) => prev.slice(0, -1));
+  }
+
   return (
-    <div className="min-h-dvh bg-[#F7F8F6] px-4 py-8 text-[#141715] sm:px-6">
-      <div className="mx-auto max-w-xl">
+    <div className="min-h-dvh bg-[#FAF7F2] px-4 py-8 text-[#232A26] sm:px-6">
+      <div className="mx-auto max-w-lg">
         <div className="flex items-center justify-between gap-4">
           <Link href="/">
             <KalaLogo />
           </Link>
           <Link
             href="/"
-            className="inline-flex min-h-11 items-center rounded-[10px] border border-[#D8DDD6] bg-white px-4 text-xs font-semibold text-[#141715] hover:bg-[#EEF1EC]"
+            className="press-tactile inline-flex min-h-11 items-center rounded-full border border-[#E3DED5] bg-white px-4 text-xs font-semibold text-[#232A26] hover:bg-[#F3EDE2]"
           >
             Beranda TEGUK
           </Link>
         </div>
 
-        <section className="mt-10 rounded-[16px] border border-[#D8DDD6] bg-white p-6 sm:p-8">
-          <h1 className="font-display text-2xl font-semibold text-[#141715]">
+        <section className="mt-8 rounded-[26px] border border-[#E3DED5] bg-white p-6 shadow-[0_8px_28px_rgba(35,42,38,0.04)] sm:p-8">
+          <span className="font-mono-spec inline-block rounded-full bg-[#EAF2EC] px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-[#356854]">
+            Operasional Internal
+          </span>
+          <h1 className="mt-2.5 font-display text-2xl font-medium tracking-[-0.02em] text-[#232A26]">
             Portal Operasional Staf
           </h1>
-          <p className="mt-1 text-sm text-[#4B534D]">
-            Masukkan PIN peran Anda untuk membuka Kasir, KDS Barista, KDS Dapur Warung, atau
+          <p className="mt-1 text-sm text-[#525E57]">
+            Masukkan 4 digit PIN untuk membuka Kasir, KDS Barista, KDS Dapur Warung, atau
             Admin.
           </p>
 
           {initialSession ? (
-            <div className="mt-4 rounded-[12px] border border-[#1B4D3E] bg-[#E4EFE9] p-4">
-              <p className="text-xs font-semibold text-[#1B4D3E]">
+            <div className="mt-4 rounded-[18px] border border-[#DCE6DF] bg-[#EAF2EC] p-4">
+              <p className="text-xs font-semibold text-[#356854]">
                 Sesi aktif: {initialSession.name}
               </p>
               <div className="mt-2.5">
                 <Link
                   href={ROLE_DEFAULT_ROUTE[initialSession.role]}
-                  className="inline-flex min-h-10 items-center rounded-[10px] bg-[#1B4D3E] px-4 text-xs font-semibold text-white"
+                  className="press-tactile inline-flex min-h-10 items-center rounded-full bg-[#356854] px-4 text-xs font-semibold text-white hover:bg-[#295242]"
                 >
                   Masuk ke Konsol {initialSession.role}
                 </Link>
@@ -110,10 +123,28 @@ export function StaffLoginClient({
             <div>
               <label
                 htmlFor="staff-pin-input"
-                className="block text-xs font-semibold text-[#141715]"
+                className="block text-xs font-semibold text-[#232A26]"
               >
                 PIN Staf (4 digit angka)
               </label>
+
+              {/* Visual 4-Dot PIN Indicator */}
+              <div
+                aria-hidden="true"
+                className="mt-2 flex items-center justify-center gap-3 rounded-[16px] border border-[#E3DED5] bg-[#FAF7F2] py-3.5"
+              >
+                {[0, 1, 2, 3].map((idx) => (
+                  <span
+                    key={idx}
+                    className={`h-3.5 w-3.5 rounded-full transition-colors ${
+                      idx < pin.length
+                        ? "bg-[#356854]"
+                        : "border border-[#C8D4CC] bg-white"
+                    }`}
+                  />
+                ))}
+              </div>
+
               <input
                 id="staff-pin-input"
                 type="password"
@@ -123,15 +154,50 @@ export function StaffLoginClient({
                 maxLength={6}
                 value={pin}
                 onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-                placeholder="••••"
-                className="kala-field mt-1.5 min-h-12 w-full rounded-[10px] border border-[#D8DDD6] bg-[#F7F8F6] px-4 text-center text-lg font-semibold tracking-[0.35em] text-[#141715]"
+                placeholder="Ketik 4 digit PIN"
+                className="kala-field mt-2 min-h-11 w-full rounded-[14px] border border-[#E3DED5] bg-[#FAF7F2] px-4 text-center font-mono-spec text-base font-medium tracking-[0.3em] text-[#232A26] placeholder:tracking-normal placeholder:text-[#525E57]"
               />
+            </div>
+
+            {/* Tactile Touchscreen PIN Keypad */}
+            <div className="grid grid-cols-3 gap-2" aria-label="Papan angka PIN staf">
+              {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => appendDigit(d)}
+                  className="press-tactile font-mono-spec min-h-12 rounded-[14px] border border-[#E3DED5] bg-[#FAF7F2] text-base font-medium text-[#232A26] hover:bg-[#EAF2EC]"
+                >
+                  {d}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setPin("")}
+                className="press-tactile min-h-12 rounded-[14px] border border-[#E3DED5] bg-white text-xs font-semibold text-[#525E57] hover:bg-[#F3EDE2]"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => appendDigit("0")}
+                className="press-tactile font-mono-spec min-h-12 rounded-[14px] border border-[#E3DED5] bg-[#FAF7F2] text-base font-medium text-[#232A26] hover:bg-[#EAF2EC]"
+              >
+                0
+              </button>
+              <button
+                type="button"
+                onClick={backspaceDigit}
+                className="press-tactile min-h-12 rounded-[14px] border border-[#E3DED5] bg-white text-xs font-semibold text-[#232A26] hover:bg-[#F3EDE2]"
+              >
+                Hapus
+              </button>
             </div>
 
             {errorMsg ? (
               <p
                 role="alert"
-                className="rounded-[10px] border border-[#B42318] bg-[#FCEAE8] px-3.5 py-2.5 text-xs font-semibold text-[#B42318]"
+                className="rounded-[12px] border border-[#A6281F] bg-[#FCEBE9] px-3.5 py-2.5 text-xs font-semibold text-[#A6281F]"
               >
                 {errorMsg}
               </p>
@@ -140,14 +206,18 @@ export function StaffLoginClient({
             <button
               type="submit"
               disabled={submitting || pin.length < 4}
-              className="min-h-12 w-full rounded-[10px] bg-[#1B4D3E] px-4 text-sm font-semibold text-white hover:bg-[#143B2F] disabled:opacity-50"
+              className={`press-tactile min-h-12 w-full rounded-full px-5 text-sm font-semibold transition-colors ${
+                submitting || pin.length < 4
+                  ? "cursor-not-allowed bg-[#DCE6DF] text-[#49574F]"
+                  : "bg-[#356854] text-white hover:bg-[#295242]"
+              }`}
             >
               {submitting ? "Memverifikasi PIN..." : "Masuk ke Stasiun Kerja"}
             </button>
           </form>
 
-          <details className="mt-6 rounded-[12px] border border-[#D8DDD6] bg-[#F7F8F6] p-3.5">
-            <summary className="text-xs font-semibold text-[#4B534D]">
+          <details className="pastel-disclosure mt-6 rounded-[18px] border border-[#E3DED5] bg-[#FAF7F2] p-3.5">
+            <summary className="text-xs font-semibold text-[#232A26]">
               Daftar Stasiun &amp; Akses Cepat Staf
             </summary>
             <div className="mt-3 space-y-2">
@@ -160,15 +230,15 @@ export function StaffLoginClient({
                     setPin(item.pin);
                     submitPin(item.pin);
                   }}
-                  className="flex min-h-14 w-full items-center justify-between gap-3 rounded-[10px] border border-[#D8DDD6] bg-white px-3.5 py-2.5 text-left transition-colors hover:border-[#1B4D3E] hover:bg-[#E4EFE9]"
+                  className="press-tactile flex min-h-14 w-full items-center justify-between gap-3 rounded-[14px] border border-[#E3DED5] bg-white px-3.5 py-2.5 text-left transition-colors hover:border-[#356854] hover:bg-[#EAF2EC]"
                 >
                   <div>
-                    <span className="block text-xs font-semibold text-[#141715]">
+                    <span className="block text-xs font-semibold text-[#232A26]">
                       {item.label}
                     </span>
-                    <span className="block text-[11px] text-[#4B534D]">{item.desc}</span>
+                    <span className="block text-[11px] text-[#525E57]">{item.desc}</span>
                   </div>
-                  <span className="shrink-0 rounded-[8px] bg-[#EEF1EC] px-2.5 py-1 tabular-nums text-xs font-semibold text-[#141715]">
+                  <span className="font-mono-spec shrink-0 rounded-full bg-[#EAF2EC] px-3 py-1 text-xs font-medium text-[#356854]">
                     PIN {item.pin}
                   </span>
                 </button>
