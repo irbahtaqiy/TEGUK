@@ -51,7 +51,7 @@ function HomeHubInner({
     <div className="flex min-h-dvh flex-col bg-[#FAF7F2] text-[#232A26]">
       {/* Minimalist Pastel Hub Header */}
       <header className="sticky top-0 z-30 border-b border-[#E3DED5] bg-[#FAF7F2]/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-3 px-4 py-3 sm:px-8">
+        <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-3 px-4 py-2 lg:px-8 lg:py-3">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3.5">
             <Link href="/" className="shrink-0" aria-label="Beranda TEGUK">
               <KalaLogo compact />

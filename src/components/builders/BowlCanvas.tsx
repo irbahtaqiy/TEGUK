@@ -154,10 +154,10 @@ export function BowlCanvas({
 
   return (
     <div
-      className="flex w-full flex-col items-center py-2"
+      className="flex w-full flex-col items-center py-0.5 lg:py-2"
       style={{ perspective: "960px" }}
     >
-      {/* Overhead Studio Stoneware Dining Scene (No boxy cartoon tray!) */}
+      {/* Overhead Studio Stoneware Dining Scene (Compact on phone, full-scale on tablet/desktop) */}
       <motion.div
         key={`plate-pulse-${dropPulseKey}`}
         initial={dropPulseKey > 0 ? { scale: 0.988, y: 2 } : false}
@@ -173,7 +173,7 @@ export function BowlCanvas({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className="relative flex w-full max-w-[390px] items-center justify-center px-3 py-4"
+        className="relative flex w-full max-w-[230px] items-center justify-center px-2 py-1 md:max-w-[300px] md:py-3 lg:max-w-[390px] lg:px-3 lg:py-4"
         role="img"
         aria-label={
           isPlateEmpty
@@ -191,7 +191,7 @@ export function BowlCanvas({
 
         {/* Sculptural Ceramic Stoneware Plate */}
         <div
-          className={`relative flex aspect-square w-[300px] items-center justify-center rounded-full transition-shadow duration-300 sm:w-[348px] ${
+          className={`relative flex aspect-square w-[172px] items-center justify-center rounded-full transition-shadow duration-300 md:w-[258px] lg:w-[348px] ${
             dragOver
               ? "ring-4 ring-[#9A4E31]/35"
               : ""
@@ -255,13 +255,16 @@ export function BowlCanvas({
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0, scale: 0.92 }}
                   transition={{ duration: 0.25 }}
-                  className="pointer-events-none absolute inset-4 z-10 flex flex-col items-center justify-center rounded-full border border-dashed border-white/35 px-6 text-center"
+                  className="pointer-events-none absolute inset-3 z-10 flex flex-col items-center justify-center rounded-full border border-dashed border-white/35 px-3 text-center lg:inset-4 lg:px-6"
                 >
-                  <span className="font-mono-spec rounded-full bg-black/25 px-3 py-1 text-[10px] font-medium uppercase tracking-widest text-white/95 backdrop-blur-xs">
+                  <span className="font-mono-spec rounded-full bg-black/25 px-2.5 py-0.5 text-[9px] font-medium uppercase tracking-widest text-white/95 backdrop-blur-xs lg:px-3 lg:py-1 lg:text-[10px]">
                     Piring Kosong
                   </span>
-                  <p className="mt-2.5 text-xs font-medium leading-relaxed text-white/90">
+                  <p className="mt-1.5 hidden text-xs font-medium leading-relaxed text-white/90 md:block lg:mt-2.5">
                     Ketuk atau tarik nasi, lauk, dan sambal di kanan untuk menata piringmu.
+                  </p>
+                  <p className="mt-1 text-[10px] font-medium leading-snug text-white/90 md:hidden">
+                    Pilih lauk di bawah
                   </p>
                 </motion.div>
               ) : null}
@@ -431,10 +434,10 @@ export function BowlCanvas({
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.7, opacity: 0 }}
               transition={{ type: "spring", stiffness: 320, damping: 20 }}
-              className="absolute bottom-2 right-1 z-30 flex flex-col items-center"
+              className="absolute bottom-1 right-0 z-30 flex flex-col items-center lg:bottom-2 lg:right-1"
             >
               <div
-                className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#E9DDD0] p-1.5"
+                className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#E9DDD0] p-1 lg:h-16 lg:w-16 lg:p-1.5"
                 style={{
                   background:
                     "radial-gradient(circle at 30% 30%, #FFFDF9 0%, #EFE6D8 100%)",
@@ -454,7 +457,7 @@ export function BowlCanvas({
                 />
               </div>
               <span
-                className={`font-mono-spec -mt-2 rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-xs ${
+                className={`font-mono-spec -mt-2 rounded-full px-2 py-0.5 text-[9px] font-semibold text-white shadow-xs lg:px-2.5 lg:text-[10px] ${
                   spiceLevel >= 3
                     ? "bg-[#A61E14]"
                     : spiceLevel === 2

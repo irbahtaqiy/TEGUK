@@ -666,8 +666,8 @@ export function CoffeeGlass3D({
       return;
     }
 
-    const width = container.clientWidth || 440;
-    const height = container.clientHeight || 400;
+    const width = container.clientWidth || 340;
+    const height = container.clientHeight || 176;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1203,8 +1203,8 @@ export function CoffeeGlass3D({
 
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        const w = Math.max(240, Math.round(entry.contentRect.width));
-        const h = Math.max(280, Math.round(entry.contentRect.height));
+        const w = Math.max(200, Math.round(entry.contentRect.width));
+        const h = Math.max(150, Math.round(entry.contentRect.height));
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
@@ -1225,13 +1225,17 @@ export function CoffeeGlass3D({
       const st = stateRef.current;
       const vp = visualPropsRef.current;
 
-      // Smooth camera presets
+      // Smooth camera presets (slightly tighter framing on compact mobile stage)
+      const compactMobile = (container.clientHeight || 395) < 250;
       if (st.cameraPreset === "top") {
         desiredCamPos.set(0, 4.9, 2.05);
         desiredLookAt.set(0, 1.35, 0);
       } else if (st.cameraPreset === "macro") {
         desiredCamPos.set(0, 1.12, 4.45);
         desiredLookAt.set(0, 1.05, 0);
+      } else if (compactMobile) {
+        desiredCamPos.set(0, 1.9, 5.45);
+        desiredLookAt.set(0, 1.14, 0);
       } else {
         desiredCamPos.set(0, 2.02, 5.85);
         desiredLookAt.set(0, 1.16, 0);
@@ -1525,7 +1529,7 @@ export function CoffeeGlass3D({
             ? `Gelas ${isHot ? "keramik panas" : "kaca dingin"} kosong siap diisi sesukamu. Geser untuk memutar 360 derajat.`
             : `Model 3D interaktif racikan kopi ${isHot ? "panas" : "dingin"} terisi ${Math.round(targetFill * 100)} persen.`
         }
-        className="h-[340px] w-full max-w-[440px] cursor-grab touch-none select-none active:cursor-grabbing sm:h-[395px]"
+        className="h-[176px] w-full max-w-[440px] cursor-grab touch-none select-none active:cursor-grabbing md:h-[310px] lg:h-[395px]"
       />
     </div>
   );

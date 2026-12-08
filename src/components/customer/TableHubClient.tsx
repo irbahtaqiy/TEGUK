@@ -1449,7 +1449,7 @@ export function TableHubClient({
   }
 
     return (
-    <div className="mx-auto max-w-[1200px] px-4 pt-4 sm:px-8 sm:pt-5">
+    <div className="mx-auto max-w-[1200px] px-3 pt-2.5 sm:px-6 lg:px-8 lg:pt-5">
       {/* Parabolic Fly-to-Cart Micro-Interaction */}
       <AnimatePresence>
         {flyingOrbs.map((orb) => (
@@ -1500,9 +1500,9 @@ export function TableHubClient({
       ) : null}
 
       {/* Minimalist Top Bar + Unified Hub Switcher + Sound Toggle */}
-      <div className="flex flex-col gap-3.5 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h1 className="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-medium leading-[1.08] text-[#232A26]">
+      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-end lg:justify-between lg:gap-3.5">
+        <div className={mode === "menu" ? "block" : "hidden md:block"}>
+          <h1 className="font-display text-[clamp(1.4rem,2.6vw,2rem)] font-medium leading-[1.08] text-[#232A26]">
             {showEditorialIntro
               ? "Mulai dari gelas & piring kosong."
               : "Racik kopi, piring, atau pilih menu."}
@@ -1623,55 +1623,57 @@ export function TableHubClient({
       ) : null}
 
       {/* ====================================================================
-          MODE 1: RACIK KOPI (7-Col Cinematic 3D WebGL Stage + 5-Col Compact Bento)
+          MODE 1: RACIK KOPI (Sticky Split-Viewport on Mobile, 6/6 Tablet, 7/5 Desktop)
           ==================================================================== */}
       {!loading && !errorMsg && mode === "kopi" ? (
         <section
           aria-label="Racik Kopi"
-          className="mt-4 grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6"
+          className="mt-2.5 grid grid-cols-1 items-start gap-3.5 md:mt-4 md:grid-cols-12 md:gap-5 lg:gap-6"
         >
-          {/* LEFT 7 COLS: CINEMATIC 3D WEBGL HERO STAGE */}
+          {/* STICKY LIVE 3D WEBGL HERO STAGE (Pinned on Phone, Tablet, and Desktop!) */}
           <aside
-            className="relative min-w-0 overflow-hidden rounded-[30px] border p-5 transition-colors duration-500 sm:p-6 lg:sticky lg:top-20 lg:col-span-7"
+            className="sticky top-[61px] z-20 min-w-0 overflow-hidden rounded-[24px] border p-3 shadow-[0_12px_28px_rgba(35,42,38,0.1)] transition-colors duration-500 md:top-20 md:col-span-6 md:rounded-[30px] md:p-5 md:shadow-none lg:col-span-7 lg:p-6"
             style={{
               backgroundColor: coffeeStageTheme.bg,
               borderColor: coffeeStageTheme.border,
             }}
           >
-            {/* Editorial Giant Soft Pastel Watermark Behind 3D Glass (ala Mike Taylor & Dmitrii) */}
+            {/* Editorial Giant Soft Pastel Watermark Behind 3D Glass */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none overflow-hidden text-center font-display text-[clamp(3.2rem,7.2vw,5.8rem)] font-semibold leading-none tracking-[-0.04em]"
+              className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none overflow-hidden text-center font-display text-[clamp(2.4rem,7vw,5.6rem)] font-semibold leading-none tracking-[-0.04em]"
               style={{ color: coffeeStageTheme.watermarkColor }}
             >
               {coffeeStageTheme.watermark}
             </div>
 
-            {/* Stage Top Bar: Clean Title, Live ml Volume, Camera Angles, Reset & Price */}
-            <div className="relative z-10 flex flex-wrap items-start justify-between gap-3">
+            {/* Stage Top Bar: Clean Title, Live ml Volume, Camera Angles (md+), Reset & Price */}
+            <div className="relative z-10 flex items-center justify-between gap-2 md:flex-wrap md:items-start md:gap-3">
               <div className="min-w-0">
-                <h2 className="truncate font-display text-xl font-medium text-[#232A26] sm:text-2xl">
+                <h2 className="truncate font-display text-base font-medium text-[#232A26] md:text-xl lg:text-2xl">
                   {coffee.customName?.trim() ||
                     (hasCoffeeAnyContent ? "Racikan Kopi Anda" : "Gelas Siap Diracik")}
                 </h2>
                 <p
-                  className="mt-0.5 text-xs font-medium"
+                  className="truncate text-[11px] font-medium md:mt-0.5 md:text-xs"
                   style={{ color: coffeeStageTheme.muted }}
                 >
-                  {isHot ? "Cangkir Panas" : "Gelas Dingin"} ·{" "}
+                  {isHot ? "Panas" : "Dingin"} ·{" "}
                   <span className="font-mono-spec">
                     {coffeeFillMl} / {maxCupMl} ml
                   </span>
-                  {hasCoffeeAnyContent ? ` · ~${coffeeTaste.totalKcal} kkal` : " · Kosong"}
+                  <span className="hidden sm:inline">
+                    {hasCoffeeAnyContent ? ` · ~${coffeeTaste.totalKcal} kkal` : " · Kosong"}
+                  </span>
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                {/* 3D Camera Angle Selector */}
+              <div className="flex shrink-0 items-center gap-1.5 md:flex-wrap md:gap-2">
+                {/* 3D Camera Angle Selector (Tablet & Desktop; phone uses natural 360° touch drag) */}
                 <div
                   role="group"
                   aria-label="Sudut kamera 3D"
-                  className="inline-flex rounded-full border border-white/80 bg-white/75 p-0.5 backdrop-blur-sm"
+                  className="hidden rounded-full border border-white/80 bg-white/75 p-0.5 backdrop-blur-sm md:inline-flex"
                 >
                   {(
                     [
@@ -1699,20 +1701,20 @@ export function TableHubClient({
                   <button
                     type="button"
                     onClick={handleResetCoffee}
-                    className="press-tactile min-h-9 rounded-full border border-white bg-white/80 px-3 text-[11px] font-semibold text-[#525E57] hover:bg-white hover:text-[#232A26]"
+                    className="press-tactile min-h-9 rounded-full border border-white bg-white/85 px-2.5 text-[11px] font-semibold text-[#525E57] hover:bg-white hover:text-[#232A26] md:px-3"
                   >
                     Kosongkan
                   </button>
                 ) : null}
 
-                <span className="font-mono-spec rounded-full bg-white px-3.5 py-1.5 text-sm font-medium text-[#9A4E31] shadow-[0_2px_10px_rgba(35,42,38,0.06)]">
+                <span className="font-mono-spec rounded-full bg-white px-3 py-1 text-xs font-medium text-[#9A4E31] shadow-[0_2px_10px_rgba(35,42,38,0.06)] md:px-3.5 md:py-1.5 md:text-sm">
                   {formatRupiah(coffeePrice)}
                 </span>
               </div>
             </div>
 
             {/* Central Unobstructed 3D WebGL Glass on Wooden Coaster */}
-            <div className="relative z-10 my-1 flex items-center justify-center">
+            <div className="relative z-10 flex items-center justify-center md:my-1">
               <CoffeeGlass3D
                 config={coffee}
                 componentsByCode={coffeeByCode}
@@ -1734,8 +1736,8 @@ export function TableHubClient({
               />
             </div>
 
-            {/* Real-Time Status Confirmation Pill */}
-            <div className="relative z-10 flex justify-center">
+            {/* Real-Time Status Confirmation Pill (md+ to keep phone sticky stage super compact) */}
+            <div className="relative z-10 hidden justify-center md:flex">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={coffeeStatusPill}
@@ -1753,8 +1755,8 @@ export function TableHubClient({
               </AnimatePresence>
             </div>
 
-            {/* Interactive Barista Tactile Action Dock */}
-            <div className="relative z-10 mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {/* Interactive Barista Tactile Action Dock (1 compact 44px row on phone, full labels on md+) */}
+            <div className="relative z-10 mt-1.5 grid grid-cols-4 gap-1.5 md:mt-4 md:grid-cols-2 md:gap-2 lg:grid-cols-4">
               <button
                 type="button"
                 onPointerDown={startHoldPour}
@@ -1773,13 +1775,16 @@ export function TableHubClient({
                     setCoffeeStatusPill("Espresso segar dituang");
                   }
                 }}
-                className={`press-tactile min-h-11 rounded-full px-3 text-xs font-semibold shadow-xs ${
+                className={`press-tactile min-h-11 rounded-full px-2 text-[11px] font-semibold shadow-xs md:px-3 md:text-xs ${
                   isHoldingPour
                     ? "bg-[#9A4E31] text-white"
                     : "border border-white bg-white text-[#232A26] hover:bg-[#FAF7F2]"
                 }`}
               >
-                {isHoldingPour ? "Menuang..." : "Tahan Tuang"}
+                <span className="md:hidden">{isHoldingPour ? "Tuang..." : "Tuang"}</span>
+                <span className="hidden md:inline">
+                  {isHoldingPour ? "Menuang..." : "Tahan Tuang"}
+                </span>
               </button>
 
               <button
@@ -1797,9 +1802,10 @@ export function TableHubClient({
                     setCoffeeStatusPill("Es batu kristal dijatuhkan lagi");
                   }
                 }}
-                className="press-tactile min-h-11 rounded-full border border-white bg-white px-3 text-xs font-semibold text-[#232A26] shadow-xs hover:bg-[#FAF7F2] disabled:opacity-45"
+                className="press-tactile min-h-11 rounded-full border border-white bg-white px-2 text-[11px] font-semibold text-[#232A26] shadow-xs hover:bg-[#FAF7F2] disabled:opacity-45 md:px-3 md:text-xs"
               >
-                Jatuhkan Es
+                <span className="md:hidden">Es Batu</span>
+                <span className="hidden md:inline">Jatuhkan Es</span>
               </button>
 
               <button
@@ -1815,26 +1821,30 @@ export function TableHubClient({
                   );
                 }}
                 aria-pressed={Boolean(coffee.stirred)}
-                className={`press-tactile min-h-11 rounded-full px-3 text-xs font-semibold disabled:opacity-45 ${
+                className={`press-tactile min-h-11 rounded-full px-2 text-[11px] font-semibold disabled:opacity-45 md:px-3 md:text-xs ${
                   coffee.stirred
                     ? "bg-[#356854] text-white"
                     : "border border-white bg-white text-[#232A26] shadow-xs hover:bg-[#FAF7F2]"
                 }`}
               >
-                {coffee.stirred ? "Pisah Lapisan" : "Aduk Gelas"}
+                <span className="md:hidden">{coffee.stirred ? "Pisah" : "Aduk"}</span>
+                <span className="hidden md:inline">
+                  {coffee.stirred ? "Pisah Lapisan" : "Aduk Gelas"}
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={handleRandomizeCoffee}
-                className="press-tactile min-h-11 rounded-full border border-white bg-white/85 px-3 text-xs font-semibold text-[#356854] shadow-xs hover:bg-white"
+                className="press-tactile min-h-11 rounded-full border border-white bg-white/85 px-2 text-[11px] font-semibold text-[#356854] shadow-xs hover:bg-white md:px-3 md:text-xs"
               >
-                Acak Barista
+                <span className="md:hidden">Acak</span>
+                <span className="hidden md:inline">Acak Barista</span>
               </button>
             </div>
 
-            {/* Removable Ingredient Stack Strip */}
-            <div className="relative z-10 mt-3.5 flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-white/78 px-4 py-2.5 backdrop-blur-sm">
+            {/* Removable Ingredient Stack Strip (Desktop/Tablet inside stage; Phone moves below stage) */}
+            <div className="relative z-10 mt-3.5 hidden flex-wrap items-center justify-between gap-3 rounded-[18px] bg-white/78 px-4 py-2.5 backdrop-blur-sm md:flex">
               <div className="flex items-center gap-2 overflow-x-auto">
                 <span className="shrink-0 text-[11px] font-semibold text-[#525E57]">
                   Isi gelas:
@@ -1873,8 +1883,34 @@ export function TableHubClient({
             </div>
           </aside>
 
-          {/* RIGHT 5 COLS: COMPACT ZERO-SCROLL PLAYFUL BENTO INSPECTOR */}
-          <div className="min-w-0 space-y-3.5 lg:col-span-5">
+          {/* RIGHT INSPECTOR: SCROLLABLE THUMB-ZONE CUSTOMIZER (Always paired with sticky glass!) */}
+          <div className="min-w-0 space-y-3 md:col-span-6 md:space-y-3.5 lg:col-span-5">
+            {/* Mobile-only Active Layer Chips (scrollable, never bloats sticky stage!) */}
+            {activeCoffeeStack.length > 0 ? (
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:hidden">
+                <span className="shrink-0 text-[11px] font-semibold text-[#525E57]">
+                  Di gelas:
+                </span>
+                {activeCoffeeStack.map((chip) => (
+                  <button
+                    key={chip.code}
+                    type="button"
+                    onClick={chip.removable}
+                    className="press-tactile inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border border-[#DCE6DF] bg-[#EAF2EC] py-0.5 pl-1 pr-2.5 text-[11px] font-semibold text-[#232A26]"
+                  >
+                    <CoffeeIngredientGlyph
+                      code={chip.code}
+                      hex={chip.hex}
+                      className="h-4 w-4"
+                    />
+                    <span>{chip.label}</span>
+                    <span className="text-[10px] text-[#525E57]" aria-hidden="true">
+                      ×
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
             {/* Photo Preset Dock */}
             <div className="flex gap-2 overflow-x-auto pb-1">
               {coffeePresets.map((preset) => {
@@ -2463,52 +2499,57 @@ export function TableHubClient({
       ) : null}
 
       {/* ====================================================================
-          MODE 2: RACIK PIRING (7-Col 3D-Tilt Bento Tray + 5-Col Draggable Swatches)
+          MODE 2: RACIK PIRING (Sticky Split-Viewport on Mobile, 6/6 Tablet, 7/5 Desktop)
           ==================================================================== */}
       {!loading && !errorMsg && mode === "piring" ? (
         <section
           aria-label="Racik Piring Warung"
-          className="mt-4 grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6"
+          className="mt-2.5 grid grid-cols-1 items-start gap-3.5 md:mt-4 md:grid-cols-12 md:gap-5 lg:gap-6"
         >
-          {/* LEFT 7 COLS: 3D-TILT INTERACTIVE BENTO WARUNG STAGE */}
-          <aside className="relative min-w-0 overflow-hidden rounded-[30px] border border-[#EBDDD5] bg-[#F7ECE6] p-5 sm:p-6 lg:sticky lg:top-20 lg:col-span-7">
+          {/* STICKY LIVE CERAMIC STONEWARE STAGE (Pinned on Phone, Tablet, and Desktop!) */}
+          <aside className="sticky top-[61px] z-20 min-w-0 overflow-hidden rounded-[24px] border border-[#EBDDD5] bg-[#F7ECE6] p-3 shadow-[0_12px_28px_rgba(91,74,66,0.1)] md:top-20 md:col-span-6 md:rounded-[30px] md:p-5 md:shadow-none lg:col-span-7 lg:p-6">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none overflow-hidden text-center font-display text-[clamp(3rem,6.5vw,5.2rem)] font-semibold leading-none tracking-[-0.04em] text-[#9A4E31]/[0.07]"
+              className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none overflow-hidden text-center font-display text-[clamp(2.2rem,6.5vw,5.2rem)] font-semibold leading-none tracking-[-0.04em] text-[#9A4E31]/[0.07]"
             >
               {activeProtShort.toUpperCase()}
             </div>
 
-            <div className="relative z-10 flex flex-wrap items-start justify-between gap-3">
+            <div className="relative z-10 flex items-center justify-between gap-2 md:flex-wrap md:items-start md:gap-3">
               <div className="min-w-0">
-                <h2 className="truncate font-display text-xl font-medium text-[#232A26] sm:text-2xl">
+                <h2 className="truncate font-display text-base font-medium text-[#232A26] md:text-xl lg:text-2xl">
                   {bowl.customName?.trim() ||
                     (hasBowlAnyContent ? "Piring Prasmanan Anda" : "Piring Siap Ditata")}
                 </h2>
-                <p className="mt-0.5 text-xs font-medium text-[#5B4A42]">
-                  {bowl.portionSize === "JUMBO" ? "Porsi Jumbo" : "Porsi Reguler"}
+                <p className="truncate text-[11px] font-medium text-[#5B4A42] md:mt-0.5 md:text-xs">
+                  {bowl.portionSize === "JUMBO" ? "Jumbo" : "Reguler"}
                   {hasBowlAnyContent
-                    ? ` · ~${bowlProfile.totalKcal} kkal · Ketuk lauk di piring untuk melepas`
-                    : " · Kosong · Ketuk atau tarik lauk di kanan"}
+                    ? ` · ~${bowlProfile.totalKcal} kkal`
+                    : " · Kosong"}
+                  <span className="hidden lg:inline">
+                    {hasBowlAnyContent
+                      ? " · Ketuk lauk di piring untuk melepas"
+                      : " · Ketuk atau tarik lauk di kanan"}
+                  </span>
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
                 {hasBowlAnyContent ? (
                   <button
                     type="button"
                     onClick={handleResetBowl}
-                    className="press-tactile min-h-9 rounded-full border border-white bg-white/80 px-3 text-[11px] font-semibold text-[#5B4A42] hover:bg-white hover:text-[#232A26]"
+                    className="press-tactile min-h-9 rounded-full border border-white bg-white/85 px-2.5 text-[11px] font-semibold text-[#5B4A42] hover:bg-white hover:text-[#232A26] md:px-3"
                   >
                     Kosongkan
                   </button>
                 ) : null}
-                <span className="font-mono-spec shrink-0 rounded-full bg-white px-3.5 py-1.5 text-sm font-medium text-[#9A4E31] shadow-[0_2px_10px_rgba(91,74,66,0.08)]">
+                <span className="font-mono-spec shrink-0 rounded-full bg-white px-3 py-1 text-xs font-medium text-[#9A4E31] shadow-[0_2px_10px_rgba(91,74,66,0.08)] md:px-3.5 md:py-1.5 md:text-sm">
                   {formatRupiah(bowlPrice)}
                 </span>
               </div>
             </div>
 
-            <div className="relative z-10 my-3 flex justify-center">
+            <div className="relative z-10 my-1 flex justify-center md:my-3">
               <BowlCanvas
                 config={bowl}
                 componentsByCode={bowlByCode}
@@ -2532,8 +2573,8 @@ export function TableHubClient({
               />
             </div>
 
-            {/* Real-Time Status Pill */}
-            <div className="relative z-10 flex justify-center">
+            {/* Real-Time Status Pill (md+ only to keep phone sticky stage super compact) */}
+            <div className="relative z-10 hidden justify-center md:flex">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={bowlStatusPill}
@@ -2551,9 +2592,9 @@ export function TableHubClient({
               </AnimatePresence>
             </div>
 
-            {/* Portion Toggle + Acak Chef Cascade */}
-            <div className="relative z-10 mt-4 flex flex-col gap-2 sm:flex-row">
-              <div className="grid flex-1 grid-cols-2 rounded-full border border-[#E5D4CA] bg-white p-1">
+            {/* Portion Toggle + Acak Chef Cascade (Single compact row on phone!) */}
+            <div className="relative z-10 mt-1.5 flex items-center gap-1.5 md:mt-4 md:gap-2">
+              <div className="grid flex-1 grid-cols-2 rounded-full border border-[#E5D4CA] bg-white p-0.5 md:p-1">
                 {(["REGULER", "JUMBO"] as const).map((sz) => (
                   <button
                     key={sz}
@@ -2568,27 +2609,33 @@ export function TableHubClient({
                           : "Porsi Reguler dipilih"
                       );
                     }}
-                    className={`press-tactile min-h-10 rounded-full px-3 text-xs font-semibold ${
+                    className={`press-tactile min-h-10 rounded-full px-2 text-[11px] font-semibold md:px-3 md:text-xs ${
                       (bowl.portionSize || "REGULER") === sz
                         ? "bg-[#9A4E31] text-white"
                         : "text-[#5B4A42]"
                     }`}
                   >
-                    {sz === "REGULER" ? "Porsi Reguler" : "Porsi Jumbo (+6rb)"}
+                    <span className="md:hidden">
+                      {sz === "REGULER" ? "Reguler" : "Jumbo +6rb"}
+                    </span>
+                    <span className="hidden md:inline">
+                      {sz === "REGULER" ? "Porsi Reguler" : "Porsi Jumbo (+6rb)"}
+                    </span>
                   </button>
                 ))}
               </div>
               <button
                 type="button"
                 onClick={handleRandomizeBowl}
-                className="press-tactile min-h-12 rounded-full border border-white bg-white/85 px-5 text-xs font-semibold text-[#9A4E31] shadow-xs hover:bg-white"
+                className="press-tactile min-h-11 shrink-0 rounded-full border border-white bg-white/90 px-3.5 text-[11px] font-semibold text-[#9A4E31] shadow-xs hover:bg-white md:min-h-12 md:px-5 md:text-xs"
               >
-                Acak Chef
+                <span className="md:hidden">Acak</span>
+                <span className="hidden md:inline">Acak Chef</span>
               </button>
             </div>
 
-            {/* Removable Ingredient Stack ("Isi piringmu") */}
-            <div className="relative z-10 mt-3.5 flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-white/78 px-4 py-2.5 backdrop-blur-sm">
+            {/* Removable Ingredient Stack (Tablet/Desktop inside stage; Phone moves below stage) */}
+            <div className="relative z-10 mt-3.5 hidden flex-wrap items-center justify-between gap-3 rounded-[18px] bg-white/78 px-4 py-2.5 backdrop-blur-sm md:flex">
               <div className="flex items-center gap-2 overflow-x-auto">
                 <span className="shrink-0 text-[11px] font-semibold text-[#5B4A42]">
                   Isi piring:
@@ -2628,8 +2675,40 @@ export function TableHubClient({
             </div>
           </aside>
 
-          {/* RIGHT 5 COLS: COMPACT DRAGGABLE CUTOUT SWATCH INSPECTOR */}
-          <div className="min-w-0 space-y-3.5 lg:col-span-5">
+          {/* RIGHT INSPECTOR: SCROLLABLE THUMB-ZONE PLATING PICKER */}
+          <div className="min-w-0 space-y-3 md:col-span-6 md:space-y-3.5 lg:col-span-5">
+            {/* Mobile-only Active Plate Chips */}
+            {activeBowlStack.length > 0 ? (
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:hidden">
+                <span className="shrink-0 text-[11px] font-semibold text-[#5B4A42]">
+                  Di piring:
+                </span>
+                {activeBowlStack.map((chip) => (
+                  <button
+                    key={chip.code}
+                    type="button"
+                    onClick={chip.removable}
+                    className="press-tactile inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border border-[#E7D8CE] bg-[#F7ECE6] py-0.5 pl-1 pr-2.5 text-[11px] font-semibold text-[#232A26]"
+                  >
+                    <img
+                      src={chip.img}
+                      alt={chip.label}
+                      width={18}
+                      height={18}
+                      className={`h-4 w-4 object-contain ${
+                        chip.isGreen
+                          ? "hue-rotate-[72deg] saturate-[0.68] brightness-[0.86]"
+                          : ""
+                      }`}
+                    />
+                    <span>{chip.label}</span>
+                    <span className="text-[10px] text-[#5B4A42]" aria-hidden="true">
+                      ×
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
             {/* Photo Preset Dock */}
             <div className="flex gap-2 overflow-x-auto pb-1">
               {bowlPresets.map((preset) => {
