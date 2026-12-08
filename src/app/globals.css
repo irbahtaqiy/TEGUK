@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+:root {
+  --kala-bg: #faf6f0;
+  --kala-surface: #efe8dc;
+  --kala-card: #ffffff;
+  --kala-border: #e2d7c8;
+  --kala-ink: #1e1611;
+  --kala-ink-muted: #5c4d42;
+  --kala-ink-subtle: #7a6a5e;
+  --kala-accent: #a84a14;
+  --kala-accent-hover: #9a3412;
+  --kala-accent-soft: #f6e7dc;
+  --kala-ready: #245b3f;
+  --kala-ready-soft: #e3f0e8;
+  --kala-alert: #b42318;
+  --kala-alert-soft: #fceae8;
+  --kds-bg: #111315;
+  --kds-card: #1b1f23;
+  --kds-border: #2e343b;
+  --kds-ink: #f4f5f6;
+  --kds-muted: #9ca3af;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-fraunces), Georgia, serif;
+  }
+
+  /* Ensure every interactive control communicates pointer affordance (R-39). */
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="switch"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--kala-accent);
+    outline-offset: 2px;
+  }
+
+  .kds-surface :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #f59e0b;
+    outline-offset: 2px;
+  }
+}
+
+/* Native <dialog> top-layer scroll containment without mutating body overflow. */
+dialog.kala-dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--kala-border);
+  border-radius: 16px;
+  background: var(--kala-bg);
+  color: var(--kala-ink);
+  max-width: min(560px, calc(100vw - 24px));
+  width: 100%;
+  max-height: min(88dvh, 760px);
+  box-shadow: 0 24px 60px rgba(30, 22, 17, 0.24);
+}
+
+dialog.kala-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.kala-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(30, 22, 17, 0.56);
+}
+
+/* Defer validation styling until after user interaction (:user-invalid). */
+:is(input, select, textarea).kala-field:user-invalid {
+  border-color: var(--kala-alert);
+  background-color: #fef3f2;
+}
+
+:is(input, select, textarea).kala-field:user-valid {
+  border-color: var(--kala-ready);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-bottom-bar {
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

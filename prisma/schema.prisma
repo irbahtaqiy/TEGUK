@@ -1,0 +1,156 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model DiningTable {
+  id           String        @id @default(cuid())
+  code         String        @unique
+  name         String
+  area         String
+  seats        Int           @default(4)
+  tokenSecret  String
+  tokenVersion Int           @default(1)
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  orders       Order[]
+  serviceCalls ServiceCall[]
+}
+
+model MenuCategory {
+  id        String     @id @default(cuid())
+  name      String
+  slug      String     @unique
+  sortOrder Int        @default(0)
+  items     MenuItem[]
+}
+
+model MenuItem {
+  id            String       @id @default(cuid())
+  categoryId    String
+  category      MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name          String
+  slug          String       @unique
+  description   String
+  station       String // BARISTA | KITCHEN
+  basePrice     Int
+  prepMinutes   Int          @default(6)
+  visualKey     String       @default("coffee-aren")
+  isSignature   Boolean      @default(true)
+  isAvailable   Boolean      @default(true)
+  modifiersJson String       @default("[]")
+  sortOrder     Int          @default(0)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  orderItems    OrderItem[]
+}
+
+model BuilderComponent {
+  id          String   @id @default(cuid())
+  builderType String // COFFEE | BOWL
+  stepKey     String
+  code        String   @unique
+  name        String
+  subtitle    String
+  priceDelta  Int      @default(0)
+  kcal        Int      @default(0)
+  visualHex   String   @default("#A84A14")
+  visualMeta  String   @default("{}")
+  tasteJson   String   @default("{}")
+  isDefault   Boolean  @default(false)
+  isAvailable Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  @@index([builderType, stepKey])
+}
+
+model BuilderPreset {
+  id                 String @id @default(cuid())
+  builderType        String // COFFEE | BOWL
+  code               String @unique
+  name               String
+  tagline            String
+  componentCodesJson String
+  sortOrder          Int    @default(0)
+}
+
+model Order {
+  id              String        @id @default(cuid())
+  orderNumber     String        @unique
+  tableId         String
+  table           DiningTable   @relation(fields: [tableId], references: [id])
+  customerName    String
+  paymentMethod   String // QRIS | CASHIER
+  paymentStatus   String // PENDING_PAYMENT | PENDING_CASH | PAID | EXPIRED | CANCELLED
+  paymentProvider String // MOCK_QRIS | MIDTRANS_CORE | CASH
+  externalRef     String?
+  qrisPayload     String?
+  qrisExpiresAt   DateTime?
+  subtotal        Int
+  taxAmount       Int
+  serviceAmount   Int
+  grandTotal      Int
+  notes           String?
+  paidAt          DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  items           OrderItem[]
+  serviceCalls    ServiceCall[]
+
+  @@index([tableId, createdAt])
+  @@index([paymentStatus, createdAt])
+}
+
+model OrderItem {
+  id                      String    @id @default(cuid())
+  orderId                 String
+  order                   Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  station                 String // BARISTA | KITCHEN
+  itemType                String // SIGNATURE | CUSTOM_COFFEE | CUSTOM_BOWL
+  menuItemId              String?
+  menuItem                MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  title                   String
+  customRecipeName        String?
+  recipeSnapshotJson      String    @default("{}")
+  kitchenInstructionsJson String    @default("[]")
+  unitPrice               Int
+  quantity                Int       @default(1)
+  ticketStatus            String    @default("WAITING") // WAITING | PREPARING | READY | SERVED
+  startedAt               DateTime?
+  readyAt                 DateTime?
+  servedAt                DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  @@index([station, ticketStatus])
+}
+
+model ServiceCall {
+  id          String      @id @default(cuid())
+  tableId     String
+  table       DiningTable @relation(fields: [tableId], references: [id])
+  orderId     String?
+  order       Order?      @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  requestType String // WATER | CUTLERY | TISSUE | CLEAN_TABLE | CALL_STAFF
+  note        String?
+  status      String      @default("OPEN") // OPEN | RESOLVED
+  createdAt   DateTime    @default(now())
+  resolvedAt  DateTime?
+
+  @@index([status, createdAt])
+}
+
+model StaffUser {
+  id        String   @id @default(cuid())
+  name      String
+  role      String   @unique // ADMIN | CASHIER | BARISTA | KITCHEN
+  pinHash   String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
