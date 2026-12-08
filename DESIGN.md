@@ -33,11 +33,13 @@ Minimalist, calm, sunlit pastel QR dining and interactive 3D coffee/warung craft
    - Precision sliders (`Atur Takaran Presisi`), Nixtio **Segmented Pastel Arc Gauge** (`PastelArcGauge`) + recipe naming, and optional egg/perkedel/kerupuk add-ons fold cleanly into native `<details>` accordions.
 4. **Minimalist Design (Minimalisme):** High breathing room, short scannable labels, pill actions, and one primary focal stage per builder.
 
-## 3. Real-Time 3D WebGL Photorealistic Coffee Engine (`CoffeeGlass3D.tsx`)
+## 3. Real-Time 3D WebGL Photorealistic Coffee Engine (`CoffeeGlass3D.tsx`) & Tactile Interactions
 
+- **7/5 Cinematic Studio Proportion:** 7-column interactive pastel hero stage with soft editorial backdrop watermark (`KOPI AREN`, `SOLAR CITRUS`, `SE-TRONG`, `CUMI PETE`) paired with a compact 5-column zero-scroll 3-tab Bento Inspector.
 - **Borosilicate Tumbler & Stoneware Mug:** Procedural watertight `LatheGeometry` with outer wall, rolled lip, inner cavity, and thick optical crystal base punt rendered via `MeshPhysicalMaterial` (`transmission: 0.93`, `ior: 1.52`, `clearcoat: 1.0`) plus a custom Fresnel softbox rim sheen shader and procedural studio PMREM environment map with dark negative-fill studio flags.
 - **Custom 3D GLSL Multi-Phase Liquid Shader:** 3D FBM marbling plumes for espresso-into-milk diffusion, 360-degree caramelized gula aren wall tiger-stripes, warm optical coffee-milk blending curve (zero grey desaturation), animated slosh & concentric pour ripples, and 3D hot latte art heart meniscus.
-- **3D Interactive Elements:** Floating chamfered translucent crystal ice chunks (`6` cubes with internal crystal core), bottom coffee jelly cubes, `140` instanced exterior dew micro-droplets, animated stainless bar spoon, overhead 3D espresso pour stream, rising hot steam ribbons, refracted tabletop amber caustic disc, and 360-degree pointer drag orbit with inertia.
+- **Interactive 3D Physics & Camera Presets:** 3 smooth cinematic camera angles (`Samping`, `Atas`, `Lapisan`), continuous `Tahan Tuang` (hold-to-pour metallic barista spout + color-matched espresso/milk/syrup/citrus streams), gravity-falling crystal ice cubes (`Jatuhkan Es`) with buoyant splash bounce & expanding 3D splash ring, orbiting 3D roasted coffee beans / citrus wheels / pandan leaves, 24 rising effervescent tonic bubbles, 140 instanced exterior dew micro-droplets, 3D bar spoon vortex stir (button or double-tap), and 360-degree drag orbit.
+- **Playful Drag-and-Drop Bento Warung & Web Audio Foley:** 3D-tilting steaming banana-leaf bento tray accepting HTML5 drag-and-drop food swatch cards with parabolic toss-in animations, `Acak Barista` / `Acak Chef` choreographed surprise cascades, and toggleable Web Audio procedural cafe & warung foley (`src/lib/client/sound-fx.ts`).
 
 ## 4. R-31 Decision Ledger
 

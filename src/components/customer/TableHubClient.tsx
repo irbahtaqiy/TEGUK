@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import { computeCoffeeTaste } from "@/components/builders/CoffeeGlassCanvas";
+import type { CameraPreset, PourKind } from "@/components/builders/CoffeeGlass3D";
 import {
   BowlCanvas,
   computeBowlProfile,
@@ -12,6 +13,7 @@ import {
 } from "@/components/builders/BowlCanvas";
 import { PastelArcGauge } from "@/components/builders/PastelArcGauge";
 import { CoffeeIngredientGlyph } from "@/components/builders/IngredientVisualTile";
+import { soundFx } from "@/lib/client/sound-fx";
 import { useTableCart } from "@/lib/client/cart-store";
 import { formatRupiah, PAYMENT_STATUS_LABEL } from "@/lib/format";
 import type {
@@ -38,14 +40,16 @@ const CoffeeGlass3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[328px] w-full max-w-[360px] items-center justify-center sm:h-[348px]">
-        <div className="h-52 w-32 animate-pulse rounded-[28px] bg-white/60" />
+      <div className="flex h-[360px] w-full max-w-[460px] items-center justify-center sm:h-[410px]">
+        <div className="h-56 w-36 animate-pulse rounded-[30px] bg-white/65" />
       </div>
     ),
   }
 );
 
 export type HubMode = "kopi" | "piring" | "menu";
+type CoffeeInspectorTab = "dasar" | "rasa" | "presisi";
+type BowlInspectorTab = "utama" | "sambal" | "pelengkap";
 
 interface CategoryDTO {
   id: string;
@@ -183,6 +187,34 @@ function ChevronIcon({ className = "h-4 w-4" }: { className?: string }) {
   );
 }
 
+function SoundIcon({ muted }: { muted: boolean }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+      <path
+        d="M3.5 8H6.8L11 4.5V15.5L6.8 12H3.5V8Z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      {muted ? (
+        <path
+          d="M14 7.5L17.5 12.5M17.5 7.5L14 12.5"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      ) : (
+        <path
+          d="M13.8 7.2C14.8 8 15.3 9 15.3 10C15.3 11 14.8 12 13.8 12.8M15.8 5.2C17.4 6.5 18.2 8.2 18.2 10C18.2 11.8 17.4 13.5 15.8 14.8"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      )}
+    </svg>
+  );
+}
+
 export function TableHubClient({
   tableCode,
   tableToken,
@@ -198,6 +230,9 @@ export function TableHubClient({
     useTableCart();
 
   const [mode, setMode] = useState<HubMode>(initialMode);
+  const [coffeeTab, setCoffeeTab] = useState<CoffeeInspectorTab>("dasar");
+  const [bowlTab, setBowlTab] = useState<BowlInspectorTab>("utama");
+  const [soundOn, setSoundOn] = useState(true);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -212,20 +247,30 @@ export function TableHubClient({
   const [selectedMods, setSelectedMods] = useState<Record<string, string>>({});
   const [modalQty, setModalQty] = useState(1);
 
-  // Coffee builder state
+  // Coffee builder interactive 3D state
   const [coffeeComponents, setCoffeeComponents] = useState<BuilderComponentDTO[]>([]);
   const [coffeePresets, setCoffeePresets] = useState<BuilderPresetDTO[]>([]);
   const [coffee, setCoffee] = useState<CoffeeRecipeConfig>(DEFAULT_COFFEE);
   const [pourTrigger, setPourTrigger] = useState(0);
+  const [pourKind, setPourKind] = useState<PourKind>("espresso");
+  const [isHoldingPour, setIsHoldingPour] = useState(false);
   const [stirTrigger, setStirTrigger] = useState(0);
+  const [iceDropTrigger, setIceDropTrigger] = useState(0);
+  const [cameraPreset, setCameraPreset] = useState<CameraPreset>("hero");
   const [coffeeConstraint, setCoffeeConstraint] = useState<string | null>(null);
-  const [coffeeStatusPill, setCoffeeStatusPill] = useState("Siap diracik · Putar gelas 360°");
+  const [coffeeStatusPill, setCoffeeStatusPill] = useState("Putar gelas 360° atau tahan tuang");
+  const holdTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Bowl builder state
+  // Bowl builder interactive state
   const [bowlComponents, setBowlComponents] = useState<BuilderComponentDTO[]>([]);
   const [bowlPresets, setBowlPresets] = useState<BuilderPresetDTO[]>([]);
   const [bowl, setBowl] = useState<BowlRecipeConfig>(DEFAULT_BOWL);
-  const [bowlStatusPill, setBowlStatusPill] = useState("Nasi Daun Jeruk & Ayam Suwir siap");
+  const [bowlStatusPill, setBowlStatusPill] = useState("Tarik lauk ke baki atau ketuk");
+  const [dropPulseKey, setDropPulseKey] = useState(0);
+
+  useEffect(() => {
+    soundFx.setEnabled(soundOn);
+  }, [soundOn]);
 
   useEffect(() => {
     let active = true;
@@ -320,7 +365,7 @@ export function TableHubClient({
   const shotIndex =
     coffee.shot === "shot_single" ? 1 : coffee.shot === "shot_triple" ? 3 : 2;
 
-  // Dynamic mood pastel palette adapting to active drink recipe (ala Machi & Victoria Grinevich)
+  // Dynamic pastel mood stage + editorial watermark backdrop
   const coffeeStageTheme = useMemo(() => {
     if (isCitrus || coffee.syrup === "syrup_madu" || coffee.syrup === "syrup_duren") {
       return {
@@ -329,6 +374,8 @@ export function TableHubClient({
         muted: "#5B4A42",
         accent: "#9A4E31",
         softGauge: "#EEDCC8",
+        watermark: isCitrus ? "SOLAR CITRUS" : "MADU AREN",
+        watermarkColor: "rgba(154, 78, 49, 0.08)",
       };
     }
     if (isSparkling) {
@@ -338,6 +385,8 @@ export function TableHubClient({
         muted: "#425552",
         accent: "#356854",
         softGauge: "#D2E6E4",
+        watermark: "TONIC BREW",
+        watermarkColor: "rgba(53, 104, 84, 0.08)",
       };
     }
     return {
@@ -346,12 +395,58 @@ export function TableHubClient({
       muted: "#49574F",
       accent: "#356854",
       softGauge: "#D5E5DA",
+      watermark:
+        coffee.customName?.trim().toUpperCase().slice(0, 14) ||
+        (coffee.finishing === "finish_jelly" ? "SE-TRONG" : "KOPI AREN"),
+      watermarkColor: "rgba(53, 104, 84, 0.08)",
     };
-  }, [isCitrus, isSparkling, coffee.syrup]);
+  }, [isCitrus, isSparkling, coffee.syrup, coffee.customName, coffee.finishing]);
+
+  function triggerPourFx(kind: PourKind) {
+    setPourKind(kind);
+    setPourTrigger((n) => n + 1);
+    soundFx.playLiquidPour(0.38);
+  }
+
+  function triggerIceFx() {
+    if (isHot) return;
+    setIceDropTrigger((n) => n + 1);
+    soundFx.playIceDrop();
+  }
+
+  function startHoldPour() {
+    setIsHoldingPour(true);
+    setPourKind("espresso");
+    setCoffeeStatusPill("Menuang espresso segar...");
+    soundFx.playLiquidPour(0.65);
+
+    if (holdTimerRef.current) clearInterval(holdTimerRef.current);
+    holdTimerRef.current = setInterval(() => {
+      setCoffee((prev) => {
+        if (prev.shot === "shot_single") {
+          setCoffeeStatusPill("Kekuatan naik ke 2 Shot");
+          return { ...prev, shot: "shot_double" };
+        }
+        if (prev.shot === "shot_double") {
+          setCoffeeStatusPill("Maksimal 3 Shot Se-trong");
+          return { ...prev, shot: "shot_triple" };
+        }
+        return prev;
+      });
+    }, 620);
+  }
+
+  function stopHoldPour() {
+    setIsHoldingPour(false);
+    if (holdTimerRef.current) {
+      clearInterval(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+  }
 
   function updateCoffee(
     patch: Partial<CoffeeRecipeConfig>,
-    triggerPour = false,
+    fx?: { pour?: PourKind; dropIce?: boolean },
     statusLabel?: string
   ) {
     setCoffeeConstraint(null);
@@ -389,7 +484,8 @@ export function TableHubClient({
       return next;
     });
     if (statusLabel) setCoffeeStatusPill(statusLabel);
-    if (triggerPour) setPourTrigger((n) => n + 1);
+    if (fx?.pour) triggerPourFx(fx.pour);
+    if (fx?.dropIce) triggerIceFx();
   }
 
   function setTempAndSize(temp: "ICED" | "HOT", size: "REG" | "LRG") {
@@ -403,8 +499,8 @@ export function TableHubClient({
           : "vessel_iced_reg";
     updateCoffee(
       { vessel: code },
-      false,
-      `${temp === "HOT" ? "Sajian Panas" : "Sajian Dingin"} · ${size === "LRG" ? "350 ml" : "250 ml"}`
+      { dropIce: temp === "ICED" },
+      `${temp === "HOT" ? "Cangkir Panas" : "Gelas Dingin"} · ${size === "LRG" ? "350 ml" : "250 ml"}`
     );
   }
 
@@ -431,8 +527,48 @@ export function TableHubClient({
       stirred: Boolean(cfg.stirred),
       customName: preset.name,
     });
-    setCoffeeStatusPill(`${preset.name} dimuat`);
-    setPourTrigger((n) => n + 1);
+    setCoffeeStatusPill(`${preset.name} dituang`);
+    triggerPourFx("espresso");
+    setTimeout(() => triggerIceFx(), 180);
+  }
+
+  /** Playful choreographed Barista Surprise cascade */
+  function handleRandomizeCoffee() {
+    const beans = coffeeByStep("bean").filter((c) => c.isAvailable);
+    const milks = coffeeByStep("milk").filter((c) => c.isAvailable);
+    const syrups = coffeeByStep("syrup").filter((c) => c.isAvailable);
+    const finishes = coffeeByStep("finishing").filter(
+      (c) => c.isAvailable && !c.visualMeta.requiresMilk
+    );
+    if (beans.length === 0) return;
+
+    const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
+    const chosenBean = pick(beans);
+    const chosenMilk = pick(milks);
+    const chosenSyrup = pick(syrups);
+    const chosenFinish = pick(finishes);
+
+    setCoffee((prev) => ({
+      ...prev,
+      vessel: "vessel_iced_reg",
+      bean: chosenBean.code,
+      milk: chosenMilk.code,
+      syrup: chosenSyrup.code,
+      finishing: chosenFinish?.code || "finish_none",
+      ice: "ice_normal",
+      stirred: false,
+      customName: "Racikan Kejutan Barista",
+    }));
+    setCoffeeStatusPill("Barista meracik kejutan...");
+    triggerIceFx();
+    setTimeout(() => {
+      triggerPourFx(chosenMilk.visualMeta.isCitrus ? "citrus" : "milk");
+      setCoffeeStatusPill(`+ ${shortLabel(chosenMilk.name)} & ${shortLabel(chosenSyrup.name)}`);
+    }, 240);
+    setTimeout(() => {
+      triggerPourFx("espresso");
+      setCoffeeStatusPill(`Siap! ${shortLabel(chosenBean.name)} + ${shortLabel(chosenMilk.name)}`);
+    }, 520);
   }
 
   const coffeePrice = useMemo(() => {
@@ -489,6 +625,7 @@ export function TableHubClient({
       summaryLines: coffeeSummary,
       coffeeConfig: { ...coffee, customName: cleanName },
     });
+    soundFx.playAddCart();
     showToast(`${cleanName || "Racikan Kopi"} masuk keranjang.`);
   }
 
@@ -503,6 +640,7 @@ export function TableHubClient({
       summary: coffeeSummary.join(" · "),
       coffeeConfig: { ...coffee, customName: cleanName },
     });
+    soundFx.playAddCart();
     showToast(`Resep "${cleanName}" tersimpan.`);
   }
 
@@ -516,6 +654,24 @@ export function TableHubClient({
   const bowlByStep = (step: string) =>
     bowlComponents.filter((c) => c.stepKey === step);
 
+  function plateIngredient(stepKey: string, code: string, name: string) {
+    setBowl((prev) => {
+      if (stepKey === "base") return { ...prev, base: code };
+      if (stepKey === "protein") return { ...prev, protein: code };
+      if (stepKey === "veg") return { ...prev, veg: code };
+      if (stepKey === "sauce") return { ...prev, sauce: code };
+      if (stepKey === "egg") return { ...prev, egg: code };
+      return prev;
+    });
+    setDropPulseKey((k) => k + 1);
+    soundFx.playPlateDrop();
+    setBowlStatusPill(
+      code.endsWith("_none")
+        ? `${shortLabel(name)} dipilih`
+        : `${shortLabel(name)} ditata ke piring`
+    );
+  }
+
   function applyBowlPreset(preset: BuilderPresetDTO) {
     const cfg = preset.componentCodes as Partial<BowlRecipeConfig>;
     setBowl({
@@ -525,7 +681,41 @@ export function TableHubClient({
       portionSize: cfg.portionSize === "JUMBO" ? "JUMBO" : "REGULER",
       customName: preset.name,
     });
-    setBowlStatusPill(`${preset.name} dimuat`);
+    setDropPulseKey((k) => k + 1);
+    soundFx.playPlateDrop();
+    setBowlStatusPill(`${preset.name} ditata`);
+  }
+
+  /** Playful choreographed Chef Surprise cascade */
+  function handleRandomizeBowl() {
+    const bases = bowlByStep("base").filter((c) => c.isAvailable);
+    const prots = bowlByStep("protein").filter((c) => c.isAvailable);
+    const vegs = bowlByStep("veg").filter((c) => c.isAvailable && c.code !== "veg_none");
+    const sauces = bowlByStep("sauce").filter((c) => c.isAvailable);
+    const eggs = bowlByStep("egg").filter((c) => c.isAvailable && c.code !== "egg_none");
+    if (prots.length === 0) return;
+
+    const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
+    const b = pick(bases);
+    const p = pick(prots);
+    const v = pick(vegs);
+    const s = pick(sauces);
+    const e = pick(eggs);
+
+    plateIngredient("base", b.code, b.name);
+    setTimeout(() => plateIngredient("protein", p.code, p.name), 180);
+    setTimeout(() => plateIngredient("veg", v.code, v.name), 340);
+    setTimeout(() => {
+      setBowl((prev) => ({
+        ...prev,
+        sauce: s.code,
+        egg: e.code,
+        customName: "Piring Kejutan Chef",
+      }));
+      setDropPulseKey((k) => k + 1);
+      soundFx.playPlateDrop();
+      setBowlStatusPill(`Siap! ${shortLabel(p.name)} + ${shortLabel(s.name)}`);
+    }, 520);
   }
 
   function toggleBowlTopping(code: string, name: string) {
@@ -539,6 +729,8 @@ export function TableHubClient({
           : [...prev.toppings, code],
       };
     });
+    setDropPulseKey((k) => k + 1);
+    soundFx.playPlateDrop();
   }
 
   const bowlPrice = useMemo(() => {
@@ -589,6 +781,7 @@ export function TableHubClient({
       summaryLines: bowlSummary,
       bowlConfig: { ...bowl, customName: cleanName },
     });
+    soundFx.playAddCart();
     showToast(`${cleanName || "Piring Warung"} masuk keranjang.`);
   }
 
@@ -603,6 +796,7 @@ export function TableHubClient({
       summary: bowlSummary.join(" · "),
       bowlConfig: { ...bowl, customName: cleanName },
     });
+    soundFx.playAddCart();
     showToast(`Resep "${cleanName}" tersimpan.`);
   }
 
@@ -666,6 +860,7 @@ export function TableHubClient({
       selectedModifiers: selectedMods,
       visualKey: selectedItem.visualKey,
     });
+    soundFx.playAddCart();
     showToast(`${selectedItem.name} masuk keranjang.`);
     setSelectedItem(null);
   }
@@ -683,6 +878,7 @@ export function TableHubClient({
         summaryLines: card.summary.split(" · "),
         coffeeConfig: card.coffeeConfig,
       });
+      soundFx.playAddCart();
       showToast(`"${card.name}" masuk keranjang.`);
     } else if (card.builderType === "BOWL" && card.bowlConfig) {
       addItem({
@@ -696,11 +892,11 @@ export function TableHubClient({
         summaryLines: card.summary.split(" · "),
         bowlConfig: card.bowlConfig,
       });
+      soundFx.playAddCart();
       showToast(`"${card.name}" masuk keranjang.`);
     }
   }
 
-  // Mini-circle active coffee stack chips (ala Gm Shamim "In your stack")
   const activeCoffeeStack = useMemo(() => {
     const list: Array<{
       code: string;
@@ -719,7 +915,7 @@ export function TableHubClient({
         label: shortLabel(sy.name),
         hex: sy.visualHex,
         removable: () =>
-          updateCoffee({ syrup: "syrup_none" }, false, `${shortLabel(sy.name)} dilepas`),
+          updateCoffee({ syrup: "syrup_none" }, undefined, `${shortLabel(sy.name)} dilepas`),
       });
     }
     const fn = coffeeByCode.get(coffee.finishing);
@@ -731,7 +927,7 @@ export function TableHubClient({
         removable: () =>
           updateCoffee(
             { finishing: "finish_none" },
-            false,
+            undefined,
             `${shortLabel(fn.name)} dilepas`
           ),
       });
@@ -739,7 +935,6 @@ export function TableHubClient({
     return list;
   }, [coffee, coffeeByCode]);
 
-  // Mini-circle active warung plate stack chips (ala Gm Shamim "In your stack")
   const activeBowlStack = useMemo(() => {
     const list: Array<{
       code: string;
@@ -803,9 +998,23 @@ export function TableHubClient({
   const activeBeanShort = shortLabel(coffeeByCode.get(coffee.bean)?.name || "House Blend");
   const activeMilkShort = shortLabel(coffeeByCode.get(coffee.milk)?.name || "Susu Segar");
   const activeSyrupShort = shortLabel(coffeeByCode.get(coffee.syrup)?.name || "Gula Aren");
+  const activeProtShort = shortLabel(bowlByCode.get(bowl.protein)?.name || "WARUNG TEGUK");
+
+  function attachBowlDrag(
+    e: React.DragEvent,
+    stepKey: string,
+    code: string,
+    name: string
+  ) {
+    e.dataTransfer.setData(
+      "application/x-teguk-bowl",
+      JSON.stringify({ stepKey, code, name })
+    );
+    e.dataTransfer.effectAllowed = "copy";
+  }
 
   return (
-    <div className="mx-auto max-w-[1160px] px-4 pt-5 sm:px-8 sm:pt-6">
+    <div className="mx-auto max-w-[1200px] px-4 pt-4 sm:px-8 sm:pt-5">
       {toastMsg ? (
         <div
           role="status"
@@ -816,83 +1025,100 @@ export function TableHubClient({
         </div>
       ) : null}
 
-      {/* Minimalist Top Bar + Unified Hub 3-Mode Switcher */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex items-center gap-3.5">
+      {/* Minimalist Top Bar + Unified Hub Switcher + Sound Toggle */}
+      <div className="flex flex-col gap-3.5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex items-center gap-3">
           {showEditorialIntro ? (
             <img
               src="/images/hero-glasshouse.jpg"
               alt="Rumah kaca TEGUK di Pajajaran Indah Bogor"
-              width={72}
-              height={72}
+              width={64}
+              height={64}
               fetchPriority="high"
-              className="hidden h-14 w-16 shrink-0 rounded-[14px] border border-[#E3DED5] object-cover sm:block"
+              className="hidden h-13 w-15 shrink-0 rounded-[14px] border border-[#E3DED5] object-cover sm:block"
             />
           ) : null}
           <div>
-            <h1 className="font-display text-[clamp(1.6rem,3vw,2.15rem)] font-medium leading-[1.08] text-[#232A26]">
+            <h1 className="font-display text-[clamp(1.5rem,2.8vw,2.05rem)] font-medium leading-[1.08] text-[#232A26]">
               Racik kopi, piring, atau pilih menu.
             </h1>
-            <p className="mt-1 text-sm text-[#525E57]">
-              Putar gelas 3D atau susun lauk langsung dari meja Anda.
+            <p className="mt-0.5 text-xs text-[#525E57] sm:text-sm">
+              Putar gelas 3D, tahan tombol tuang, atau tarik lauk langsung ke baki.
             </p>
           </div>
         </div>
 
-        <div
-          role="tablist"
-          aria-label="Mode pemesanan TEGUK"
-          className="inline-grid w-full grid-cols-3 rounded-full border border-[#E3DED5] bg-[#F3EDE2] p-1 sm:w-auto"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "kopi"}
-            onClick={() => setMode("kopi")}
-            className={`press-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold sm:text-sm ${
-              mode === "kopi"
-                ? "bg-[#356854] text-white shadow-sm"
-                : "text-[#525E57] hover:text-[#232A26]"
-            }`}
+        <div className="flex items-center gap-2">
+          <div
+            role="tablist"
+            aria-label="Mode pemesanan TEGUK"
+            className="inline-grid flex-1 grid-cols-3 rounded-full border border-[#E3DED5] bg-[#F3EDE2] p-1 sm:flex-none"
           >
-            <CoffeeCupIcon className="h-4 w-4" />
-            <span>Racik Kopi</span>
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "kopi"}
+              onClick={() => setMode("kopi")}
+              className={`press-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold sm:px-4 sm:text-sm ${
+                mode === "kopi"
+                  ? "bg-[#356854] text-white shadow-sm"
+                  : "text-[#525E57] hover:text-[#232A26]"
+              }`}
+            >
+              <CoffeeCupIcon className="h-4 w-4" />
+              <span>Racik Kopi</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "piring"}
+              onClick={() => setMode("piring")}
+              className={`press-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold sm:px-4 sm:text-sm ${
+                mode === "piring"
+                  ? "bg-[#9A4E31] text-white shadow-sm"
+                  : "text-[#525E57] hover:text-[#232A26]"
+              }`}
+            >
+              <BowlIcon className="h-4 w-4" />
+              <span>Racik Piring</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "menu"}
+              onClick={() => setMode("menu")}
+              className={`press-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold sm:px-4 sm:text-sm ${
+                mode === "menu"
+                  ? "bg-[#232A26] text-white shadow-sm"
+                  : "text-[#525E57] hover:text-[#232A26]"
+              }`}
+            >
+              <span>Menu ({items.length || 28})</span>
+            </button>
+          </div>
 
           <button
             type="button"
-            role="tab"
-            aria-selected={mode === "piring"}
-            onClick={() => setMode("piring")}
-            className={`press-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold sm:text-sm ${
-              mode === "piring"
-                ? "bg-[#9A4E31] text-white shadow-sm"
-                : "text-[#525E57] hover:text-[#232A26]"
+            onClick={() => setSoundOn((v) => !v)}
+            aria-pressed={soundOn}
+            aria-label={soundOn ? "Matikan efek suara interaksi" : "Aktifkan efek suara interaksi"}
+            title={soundOn ? "Efek suara aktif" : "Efek suara senyap"}
+            className={`press-tactile hidden h-11 w-11 shrink-0 items-center justify-center rounded-full border sm:inline-flex ${
+              soundOn
+                ? "border-[#DCE6DF] bg-[#EAF2EC] text-[#356854]"
+                : "border-[#E3DED5] bg-white text-[#525E57]"
             }`}
           >
-            <BowlIcon className="h-4 w-4" />
-            <span>Racik Piring</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "menu"}
-            onClick={() => setMode("menu")}
-            className={`press-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold sm:text-sm ${
-              mode === "menu"
-                ? "bg-[#232A26] text-white shadow-sm"
-                : "text-[#525E57] hover:text-[#232A26]"
-            }`}
-          >
-            <span>Menu ({items.length || 28})</span>
+            <SoundIcon muted={!soundOn} />
           </button>
         </div>
       </div>
 
       {/* Discreet Active Orders Strip */}
       {recentOrders.length > 0 ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#E3DED5] bg-white px-4 py-2.5 text-xs">
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#E3DED5] bg-white px-4 py-2 text-xs">
           <span className="inline-flex items-center gap-1.5 font-semibold text-[#232A26]">
             <ReceiptIcon className="h-4 w-4 text-[#356854]" />
             <span>Pesanan aktif meja ini</span>
@@ -912,14 +1138,14 @@ export function TableHubClient({
       ) : null}
 
       {loading ? (
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="h-[520px] animate-pulse rounded-[28px] bg-[#EAF2EC] lg:col-span-5" />
-          <div className="h-[520px] animate-pulse rounded-[28px] bg-[#F3EDE2] lg:col-span-7" />
+        <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="h-[560px] animate-pulse rounded-[30px] bg-[#EAF2EC] lg:col-span-7" />
+          <div className="h-[560px] animate-pulse rounded-[30px] bg-[#F3EDE2] lg:col-span-5" />
         </div>
       ) : errorMsg ? (
         <div
           role="alert"
-          className="mt-6 rounded-[20px] border border-[#A61E14]/30 bg-[#FAE8E6] p-6 text-sm text-[#A61E14]"
+          className="mt-5 rounded-[20px] border border-[#A61E14]/30 bg-[#FAE8E6] p-6 text-sm text-[#A61E14]"
         >
           <p className="font-semibold">{errorMsg}</p>
           <button
@@ -933,25 +1159,34 @@ export function TableHubClient({
       ) : null}
 
       {/* ====================================================================
-          MODE 1: RACIK KOPI (3D WebGL Bento Stage + Visual Swatch Grid)
+          MODE 1: RACIK KOPI (7-Col Cinematic 3D WebGL Stage + 5-Col Compact Bento)
           ==================================================================== */}
       {!loading && !errorMsg && mode === "kopi" ? (
         <section
           aria-label="Racik Kopi"
-          className="mt-5 grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-7"
+          className="mt-4 grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6"
         >
-          {/* Left 5 Cols: Playful Dynamic-Mood 3D WebGL Bento Stage */}
+          {/* LEFT 7 COLS: CINEMATIC 3D WEBGL HERO STAGE */}
           <aside
-            className="relative overflow-hidden rounded-[28px] border p-5 transition-colors duration-500 sm:p-6 lg:sticky lg:top-20 lg:col-span-5"
+            className="relative min-w-0 overflow-hidden rounded-[30px] border p-5 transition-colors duration-500 sm:p-6 lg:sticky lg:top-20 lg:col-span-7"
             style={{
               backgroundColor: coffeeStageTheme.bg,
               borderColor: coffeeStageTheme.border,
             }}
           >
-            {/* Stage Header */}
-            <div className="relative z-10 flex items-start justify-between gap-3">
+            {/* Editorial Giant Soft Pastel Watermark Behind 3D Glass (ala Mike Taylor & Dmitrii) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none overflow-hidden text-center font-display text-[clamp(3.2rem,7.2vw,5.8rem)] font-semibold leading-none tracking-[-0.04em]"
+              style={{ color: coffeeStageTheme.watermarkColor }}
+            >
+              {coffeeStageTheme.watermark}
+            </div>
+
+            {/* Stage Top Bar: Recipe Info + 3 Camera Angle Pills + Price */}
+            <div className="relative z-10 flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="truncate font-display text-xl font-medium text-[#232A26]">
+                <h2 className="truncate font-display text-xl font-medium text-[#232A26] sm:text-2xl">
                   {coffee.customName?.trim() || "Racikan Kopi Anda"}
                 </h2>
                 <p
@@ -962,28 +1197,64 @@ export function TableHubClient({
                   {shotIndex} Shot · ~{coffeeTaste.totalKcal} kkal
                 </p>
               </div>
-              <span className="font-mono-spec shrink-0 rounded-full bg-white px-3.5 py-1.5 text-sm font-medium text-[#9A4E31] shadow-[0_2px_10px_rgba(35,42,38,0.06)]">
-                {formatRupiah(coffeePrice)}
-              </span>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {/* 3D Camera Angle Selector */}
+                <div
+                  role="group"
+                  aria-label="Sudut kamera 3D"
+                  className="inline-flex rounded-full border border-white/80 bg-white/75 p-0.5 backdrop-blur-sm"
+                >
+                  {(
+                    [
+                      { key: "hero", label: "Samping" },
+                      { key: "top", label: "Atas" },
+                      { key: "macro", label: "Lapisan" },
+                    ] as const
+                  ).map((cam) => (
+                    <button
+                      key={cam.key}
+                      type="button"
+                      onClick={() => setCameraPreset(cam.key)}
+                      className={`press-tactile min-h-8 rounded-full px-2.5 text-[11px] font-semibold ${
+                        cameraPreset === cam.key
+                          ? "bg-[#232A26] text-white"
+                          : "text-[#525E57] hover:text-[#232A26]"
+                      }`}
+                    >
+                      {cam.label}
+                    </button>
+                  ))}
+                </div>
+
+                <span className="font-mono-spec rounded-full bg-white px-3.5 py-1.5 text-sm font-medium text-[#9A4E31] shadow-[0_2px_10px_rgba(35,42,38,0.06)]">
+                  {formatRupiah(coffeePrice)}
+                </span>
+              </div>
             </div>
 
-            {/* 3D WebGL Glass Viewport + Nixtio Floating Spec Pins */}
-            <div className="relative my-2 flex items-center justify-center">
-              {/* Nixtio-style floating spec pins on desktop/tablet */}
-              <div className="pointer-events-none absolute left-0 top-5 z-10 flex flex-col gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/88 px-2.5 py-1 text-[11px] font-semibold text-[#232A26] shadow-sm backdrop-blur-sm">
+            {/* Central 3D WebGL Glass + Nixtio Floating Spec Pins */}
+            <div className="relative z-10 my-1 flex items-center justify-center">
+              <div className="pointer-events-none absolute left-0 top-6 z-10 flex flex-col gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/90 bg-white/90 px-3 py-1 text-[11px] font-semibold text-[#232A26] shadow-xs backdrop-blur-sm">
                   <span
                     className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: coffeeByCode.get(coffee.bean)?.visualHex || "#3C2014" }}
+                    style={{
+                      backgroundColor:
+                        coffeeByCode.get(coffee.bean)?.visualHex || "#3C2014",
+                    }}
                     aria-hidden="true"
                   />
                   {shotIndex} Shot · {activeBeanShort}
                 </span>
                 {!isBlack ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/88 px-2.5 py-1 text-[11px] font-semibold text-[#232A26] shadow-sm backdrop-blur-sm">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/90 bg-white/90 px-3 py-1 text-[11px] font-semibold text-[#232A26] shadow-xs backdrop-blur-sm">
                     <span
                       className="h-2 w-2 rounded-full border border-[#232A26]/20"
-                      style={{ backgroundColor: coffeeByCode.get(coffee.milk)?.visualHex || "#FAF4E8" }}
+                      style={{
+                        backgroundColor:
+                          coffeeByCode.get(coffee.milk)?.visualHex || "#FAF4E8",
+                      }}
                       aria-hidden="true"
                     />
                     {activeMilkShort} {coffee.milkRatioPct ?? 60}%
@@ -993,10 +1264,13 @@ export function TableHubClient({
 
               {coffee.syrup !== "syrup_none" ? (
                 <div className="pointer-events-none absolute bottom-10 right-0 z-10">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/88 px-2.5 py-1 text-[11px] font-semibold text-[#232A26] shadow-sm backdrop-blur-sm">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/90 bg-white/90 px-3 py-1 text-[11px] font-semibold text-[#232A26] shadow-xs backdrop-blur-sm">
                     <span
                       className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: coffeeByCode.get(coffee.syrup)?.visualHex || "#7C350D" }}
+                      style={{
+                        backgroundColor:
+                          coffeeByCode.get(coffee.syrup)?.visualHex || "#7C350D",
+                      }}
                       aria-hidden="true"
                     />
                     {activeSyrupShort} {coffee.sweetnessPct ?? 75}%
@@ -1008,18 +1282,25 @@ export function TableHubClient({
                 config={coffee}
                 componentsByCode={coffeeByCode}
                 pourTrigger={pourTrigger}
+                pourKind={pourKind}
+                isHoldingPour={isHoldingPour}
                 stirTrigger={stirTrigger}
+                iceDropTrigger={iceDropTrigger}
+                cameraPreset={cameraPreset}
                 onUserStir={(stirred) => {
                   setCoffee((prev) =>
                     prev.stirred === stirred ? prev : { ...prev, stirred }
                   );
-                  if (stirred) setCoffeeStatusPill("Diaduk rata secara alami");
+                  soundFx.playSpoonStir();
+                  setCoffeeStatusPill(
+                    stirred ? "Diaduk rata dengan sendok bar" : "Lapisan dipisahkan kembali"
+                  );
                 }}
               />
             </div>
 
-            {/* Gm Shamim Real-Time Status Confirmation Pill */}
-            <div className="flex justify-center">
+            {/* Real-Time Status Confirmation Pill */}
+            <div className="relative z-10 flex justify-center">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={coffeeStatusPill}
@@ -1027,7 +1308,7 @@ export function TableHubClient({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.2 }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/90 bg-white/92 px-3.5 py-1.5 text-xs font-semibold text-[#232A26] shadow-[0_4px_14px_rgba(35,42,38,0.08)]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-[#232A26] shadow-[0_4px_14px_rgba(35,42,38,0.08)]"
                 >
                   <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#356854] text-white">
                     <CheckMarkIcon className="h-2.5 w-2.5" />
@@ -1037,27 +1318,85 @@ export function TableHubClient({
               </AnimatePresence>
             </div>
 
-            {/* Gm Shamim Mini-Circle Ingredient Stack ("Isi gelasmu") */}
-            <div className="mt-4 rounded-[18px] bg-white/72 p-3 backdrop-blur-sm">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-[#525E57]">
-                <span>Isi gelasmu ({activeCoffeeStack.length} lapis)</span>
-                <span>{coffee.stirred ? "Diaduk Rata" : "Berlapis"}</span>
-              </div>
-              <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-0.5">
+            {/* Interactive Barista Tactile Action Dock (Hold-to-Pour + Drop Ice + Stir + Surprise) */}
+            <div className="relative z-10 mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <button
+                type="button"
+                onPointerDown={startHoldPour}
+                onPointerUp={stopHoldPour}
+                onPointerLeave={stopHoldPour}
+                onPointerCancel={stopHoldPour}
+                onClick={() => {
+                  triggerPourFx("espresso");
+                  setCoffeeStatusPill("Espresso segar dituang");
+                }}
+                className={`press-tactile min-h-11 rounded-full px-3 text-xs font-semibold shadow-xs ${
+                  isHoldingPour
+                    ? "bg-[#9A4E31] text-white"
+                    : "border border-white bg-white text-[#232A26] hover:bg-[#FAF7F2]"
+                }`}
+              >
+                {isHoldingPour ? "Menuang..." : "Tahan Tuang"}
+              </button>
+
+              <button
+                type="button"
+                disabled={isHot}
+                onClick={() => {
+                  triggerIceFx();
+                  setCoffeeStatusPill("Es batu kristal dijatuhkan");
+                }}
+                className="press-tactile min-h-11 rounded-full border border-white bg-white px-3 text-xs font-semibold text-[#232A26] shadow-xs hover:bg-[#FAF7F2] disabled:opacity-45"
+              >
+                Jatuhkan Es
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setStirTrigger((n) => n + 1);
+                  soundFx.playSpoonStir();
+                  const nextStir = !coffee.stirred;
+                  setCoffee((prev) => ({ ...prev, stirred: nextStir }));
+                  setCoffeeStatusPill(
+                    nextStir ? "Diaduk rata dengan sendok bar" : "Lapisan dipisahkan"
+                  );
+                }}
+                aria-pressed={Boolean(coffee.stirred)}
+                className={`press-tactile min-h-11 rounded-full px-3 text-xs font-semibold ${
+                  coffee.stirred
+                    ? "bg-[#356854] text-white"
+                    : "border border-white bg-white text-[#232A26] shadow-xs hover:bg-[#FAF7F2]"
+                }`}
+              >
+                {coffee.stirred ? "Pisah Lapisan" : "Aduk Gelas"}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleRandomizeCoffee}
+                className="press-tactile min-h-11 rounded-full border border-white bg-white/80 px-3 text-xs font-semibold text-[#356854] shadow-xs hover:bg-white"
+              >
+                Acak Barista
+              </button>
+            </div>
+
+            {/* Compact Mini-Circle Stack Strip ("Isi gelasmu") */}
+            <div className="relative z-10 mt-3.5 flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-white/74 px-4 py-2.5 backdrop-blur-sm">
+              <div className="flex items-center gap-2 overflow-x-auto">
+                <span className="text-[11px] font-semibold text-[#525E57]">
+                  Isi gelas:
+                </span>
                 {activeCoffeeStack.map((chip) => {
-                  const inner = (
-                    <>
-                      <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E3DED5] bg-white shadow-xs">
-                        <CoffeeIngredientGlyph
-                          code={chip.code}
-                          hex={chip.hex}
-                          className="h-7 w-7"
-                        />
-                      </span>
-                      <span className="max-w-[60px] truncate text-[10px] font-semibold text-[#232A26]">
-                        {chip.label}
-                      </span>
-                    </>
+                  const content = (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E3DED5] bg-white py-0.5 pl-1 pr-2.5 text-[11px] font-semibold text-[#232A26]">
+                      <CoffeeIngredientGlyph
+                        code={chip.code}
+                        hex={chip.hex}
+                        className="h-5 w-5"
+                      />
+                      <span>{chip.label}</span>
+                    </span>
                   );
                   return chip.removable ? (
                     <button
@@ -1065,60 +1404,27 @@ export function TableHubClient({
                       type="button"
                       onClick={chip.removable}
                       title={`Ketuk untuk melepas ${chip.label}`}
-                      className="press-tactile flex shrink-0 flex-col items-center gap-1"
+                      className="press-tactile shrink-0"
                     >
-                      {inner}
+                      {content}
                     </button>
                   ) : (
-                    <div
-                      key={chip.code}
-                      className="flex shrink-0 flex-col items-center gap-1"
-                    >
-                      {inner}
-                    </div>
+                    <span key={chip.code} className="shrink-0">
+                      {content}
+                    </span>
                   );
                 })}
               </div>
-            </div>
-
-            {/* 3D Interactive Pour & Stir Actions */}
-            <div className="mt-3.5 grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setPourTrigger((n) => n + 1);
-                  setCoffeeStatusPill("Menuang espresso segar");
-                }}
-                className="press-tactile min-h-11 rounded-full border border-white/90 bg-white px-4 text-xs font-semibold text-[#232A26] shadow-xs hover:bg-[#FAF7F2]"
-              >
-                Tuang Espresso
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setStirTrigger((n) => n + 1);
-                  const nextStir = !coffee.stirred;
-                  setCoffee((prev) => ({ ...prev, stirred: nextStir }));
-                  setCoffeeStatusPill(
-                    nextStir ? "Diaduk rata dengan sendok bar" : "Lapisan dipisahkan kembali"
-                  );
-                }}
-                aria-pressed={Boolean(coffee.stirred)}
-                className={`press-tactile min-h-11 rounded-full px-4 text-xs font-semibold ${
-                  coffee.stirred
-                    ? "bg-[#356854] text-white"
-                    : "border border-white/90 bg-white text-[#232A26] shadow-xs hover:bg-[#FAF7F2]"
-                }`}
-              >
-                {coffee.stirred ? "Pisahkan Lapisan" : "Aduk Gelas"}
-              </button>
+              <span className="font-mono-spec text-[11px] font-medium text-[#525E57]">
+                {coffee.stirred ? "Diaduk" : "Berlapis"}
+              </span>
             </div>
           </aside>
 
-          {/* Right 7 Cols: Photo Preset Dock + Visual Swatch Bento + Progressive Disclosure */}
-          <div className="space-y-4 lg:col-span-7">
-            {/* Photo Preset Dock (ala Victoria Grinevich & Gm Shamim House Stacks) */}
-            <div className="flex gap-2.5 overflow-x-auto pb-1">
+          {/* RIGHT 5 COLS: COMPACT ZERO-SCROLL PLAYFUL BENTO INSPECTOR */}
+          <div className="min-w-0 space-y-3.5 lg:col-span-5">
+            {/* Photo Preset Dock */}
+            <div className="flex gap-2 overflow-x-auto pb-1">
               {coffeePresets.map((preset) => {
                 const thumb =
                   COFFEE_PRESET_PHOTOS[preset.name] ||
@@ -1129,7 +1435,7 @@ export function TableHubClient({
                     key={preset.id}
                     type="button"
                     onClick={() => applyCoffeePreset(preset)}
-                    className={`press-tactile flex min-h-14 shrink-0 items-center gap-2.5 rounded-[18px] border p-2 pr-3.5 text-left ${
+                    className={`press-tactile flex min-h-12 shrink-0 items-center gap-2 rounded-full border p-1.5 pr-3.5 text-left ${
                       active
                         ? "border-[#356854] bg-[#EAF2EC]"
                         : "border-[#E3DED5] bg-white hover:bg-[#F3EDE2]"
@@ -1138,9 +1444,9 @@ export function TableHubClient({
                     <img
                       src={thumb}
                       alt={preset.name}
-                      width={44}
-                      height={44}
-                      className="h-10 w-10 shrink-0 rounded-full object-cover"
+                      width={36}
+                      height={36}
+                      className="h-8 w-8 shrink-0 rounded-full object-cover"
                     />
                     <span className="text-xs font-semibold text-[#232A26]">
                       {preset.name}
@@ -1153,420 +1459,465 @@ export function TableHubClient({
             {coffeeConstraint ? (
               <p
                 role="status"
-                className="rounded-[14px] bg-[#F7ECE6] px-4 py-2.5 text-xs font-medium text-[#5B4A42]"
+                className="rounded-[14px] bg-[#F7ECE6] px-4 py-2 text-xs font-medium text-[#5B4A42]"
               >
                 {coffeeConstraint}
               </p>
             ) : null}
 
-            {/* Consolidated Bento Swatch Card 1: Sajian, Biji & Susu */}
-            <div className="space-y-4 rounded-[24px] border border-[#E3DED5] bg-white p-4 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-display text-base font-medium text-[#232A26]">
-                  1. Gelas, Biji &amp; Susu
-                </h3>
-                <div className="flex flex-wrap gap-1.5">
-                  <div className="inline-flex rounded-full bg-[#F3EDE2] p-0.5">
-                    {(["ICED", "HOT"] as const).map((t) => {
-                      const active = (t === "HOT") === isHot;
-                      return (
-                        <button
-                          key={t}
-                          type="button"
-                          onClick={() =>
-                            setTempAndSize(t, isLargeCup ? "LRG" : "REG")
-                          }
-                          className={`press-tactile min-h-9 rounded-full px-3.5 text-xs font-semibold ${
-                            active ? "bg-[#356854] text-white" : "text-[#525E57]"
-                          }`}
-                        >
-                          {t === "ICED" ? "Dingin" : "Panas"}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="inline-flex rounded-full bg-[#F3EDE2] p-0.5">
-                    {(["REG", "LRG"] as const).map((sz) => {
-                      const active = (sz === "LRG") === isLargeCup;
-                      return (
-                        <button
-                          key={sz}
-                          type="button"
-                          onClick={() =>
-                            setTempAndSize(isHot ? "HOT" : "ICED", sz)
-                          }
-                          className={`press-tactile min-h-9 rounded-full px-3 text-xs font-semibold ${
-                            active ? "bg-[#232A26] text-white" : "text-[#525E57]"
-                          }`}
-                        >
-                          {sz === "REG" ? "Reguler" : "Besar"}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* 4-Column Visual Swatch Grid: Biji Kopi */}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {coffeeByStep("bean").map((opt) => {
-                  const active = coffee.bean === opt.code;
-                  const disabled =
-                    !opt.isAvailable ||
-                    (isHot && Boolean(opt.visualMeta.icedOnly));
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      disabled={disabled}
-                      onClick={() =>
-                        updateCoffee(
-                          { bean: opt.code },
-                          true,
-                          `${shortLabel(opt.name)} dipilih`
-                        )
-                      }
-                      className={`press-tactile relative flex flex-col items-center rounded-[18px] border p-3 text-center ${
-                        active
-                          ? "border-[#356854] bg-[#EAF2EC]"
-                          : "border-[#E3DED5] bg-[#FAF7F2] hover:bg-[#F3EDE2]"
-                      } disabled:opacity-45`}
-                    >
-                      {active ? (
-                        <span
-                          aria-hidden="true"
-                          className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#356854] text-white"
-                        >
-                          <CheckMarkIcon className="h-3 w-3" />
-                        </span>
-                      ) : null}
-                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-2xs">
-                        <CoffeeIngredientGlyph
-                          code={opt.code}
-                          hex={opt.visualHex}
-                          className="h-7 w-7"
-                        />
-                      </span>
-                      <span className="mt-2 line-clamp-1 text-xs font-semibold text-[#232A26]">
-                        {shortLabel(opt.name)}
-                      </span>
-                      <span className="font-mono-spec mt-0.5 text-[11px] text-[#525E57]">
-                        {opt.priceDelta > 0 ? `+${opt.priceDelta / 1000}rb` : "Termasuk"}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* 5-Tile Visual Swatch Grid: Susu / Mixer */}
-              <div className="border-t border-[#F1EDE5] pt-3.5">
-                <p className="mb-2.5 text-xs font-semibold text-[#525E57]">
-                  Susu atau Mixer
-                </p>
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-                  {coffeeByStep("milk").map((opt) => {
-                    const active = coffee.milk === opt.code;
-                    const disabled =
-                      !opt.isAvailable ||
-                      (isHot && Boolean(opt.visualMeta.icedOnly));
+            {/* Consolidated Single Compact Bento Customizer Card */}
+            <div className="rounded-[26px] border border-[#E3DED5] bg-white p-4 shadow-[0_6px_24px_rgba(35,42,38,0.04)] sm:p-5">
+              {/* Top Row: Temp & Size Toggles */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5">
+                <div className="inline-flex rounded-full bg-[#F3EDE2] p-0.5">
+                  {(["ICED", "HOT"] as const).map((t) => {
+                    const active = (t === "HOT") === isHot;
                     return (
                       <button
-                        key={opt.id}
+                        key={t}
                         type="button"
-                        disabled={disabled}
                         onClick={() =>
-                          updateCoffee(
-                            { milk: opt.code },
-                            true,
-                            `${shortLabel(opt.name)} ditambahkan`
-                          )
+                          setTempAndSize(t, isLargeCup ? "LRG" : "REG")
                         }
-                        className={`press-tactile relative flex flex-col items-center rounded-[16px] border p-2.5 text-center ${
-                          active
-                            ? "border-[#356854] bg-[#EAF2EC]"
-                            : "border-[#E3DED5] bg-[#FAF7F2] hover:bg-[#F3EDE2]"
-                        } disabled:opacity-45`}
+                        className={`press-tactile min-h-9 rounded-full px-3.5 text-xs font-semibold ${
+                          active ? "bg-[#356854] text-white" : "text-[#525E57]"
+                        }`}
                       >
-                        {active ? (
-                          <span
-                            aria-hidden="true"
-                            className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#356854] text-white"
-                          >
-                            <CheckMarkIcon className="h-2.5 w-2.5" />
-                          </span>
-                        ) : null}
-                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-2xs">
-                          <CoffeeIngredientGlyph
-                            code={opt.code}
-                            hex={opt.visualHex}
-                            className="h-7 w-7"
-                          />
-                        </span>
-                        <span className="mt-1.5 line-clamp-1 text-[11px] font-semibold text-[#232A26]">
-                          {shortLabel(opt.name)}
-                        </span>
-                        <span className="font-mono-spec text-[10px] text-[#9A4E31]">
-                          {opt.priceDelta > 0 ? `+${opt.priceDelta / 1000}rb` : "Gratis"}
-                        </span>
+                        {t === "ICED" ? "Dingin" : "Panas"}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="inline-flex rounded-full bg-[#F3EDE2] p-0.5">
+                  {(["REG", "LRG"] as const).map((sz) => {
+                    const active = (sz === "LRG") === isLargeCup;
+                    return (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() =>
+                          setTempAndSize(isHot ? "HOT" : "ICED", sz)
+                        }
+                        className={`press-tactile min-h-9 rounded-full px-3 text-xs font-semibold ${
+                          active ? "bg-[#232A26] text-white" : "text-[#525E57]"
+                        }`}
+                      >
+                        {sz === "REG" ? "250 ml" : "350 ml"}
                       </button>
                     );
                   })}
                 </div>
               </div>
-            </div>
 
-            {/* Consolidated Bento Swatch Card 2: Pemanis & Topping */}
-            <div className="space-y-3.5 rounded-[24px] border border-[#E3DED5] bg-white p-4 sm:p-5">
-              <h3 className="font-display text-base font-medium text-[#232A26]">
-                2. Pemanis &amp; Topping
-              </h3>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-                {coffeeByStep("syrup").map((opt) => {
-                  const active = coffee.syrup === opt.code;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      disabled={!opt.isAvailable}
-                      onClick={() =>
-                        updateCoffee(
-                          { syrup: opt.code },
-                          false,
-                          opt.code === "syrup_none"
-                            ? "Tanpa sirup pemanis"
-                            : `${shortLabel(opt.name)} ditambahkan`
-                        )
-                      }
-                      className={`press-tactile relative flex flex-col items-center rounded-[16px] border p-2.5 text-center ${
-                        active
-                          ? "border-[#9A4E31] bg-[#F7ECE6]"
-                          : "border-[#E3DED5] bg-[#FAF7F2] hover:bg-[#F3EDE2]"
-                      } disabled:opacity-45`}
-                    >
-                      {active ? (
-                        <span
-                          aria-hidden="true"
-                          className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#9A4E31] text-white"
-                        >
-                          <CheckMarkIcon className="h-2.5 w-2.5" />
-                        </span>
-                      ) : null}
-                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-2xs">
-                        <CoffeeIngredientGlyph
-                          code={opt.code}
-                          hex={opt.visualHex}
-                          className="h-7 w-7"
-                        />
-                      </span>
-                      <span className="mt-1.5 line-clamp-1 text-[11px] font-semibold text-[#232A26]">
-                        {shortLabel(opt.name)}
-                      </span>
-                    </button>
-                  );
-                })}
+              {/* 3 Compact Inspector Tabs (Feature Consolidation ala Gm Shamim) */}
+              <div
+                role="tablist"
+                aria-label="Kelompok bahan kopi"
+                className="grid grid-cols-3 rounded-full bg-[#F6F2EA] p-1"
+              >
+                {(
+                  [
+                    { key: "dasar", label: "Biji & Susu" },
+                    { key: "rasa", label: "Sirup & Topping" },
+                    { key: "presisi", label: "Takaran" },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={coffeeTab === t.key}
+                    onClick={() => setCoffeeTab(t.key)}
+                    className={`press-tactile min-h-9 rounded-full text-xs font-semibold ${
+                      coffeeTab === t.key
+                        ? "bg-white text-[#232A26] shadow-xs"
+                        : "text-[#525E57] hover:text-[#232A26]"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
               </div>
 
-              <div className="grid grid-cols-2 gap-2 border-t border-[#F1EDE5] pt-3 sm:grid-cols-4">
-                {coffeeByStep("finishing").map((opt) => {
-                  const active = coffee.finishing === opt.code;
-                  const disabled =
-                    !opt.isAvailable ||
-                    (isHot && Boolean(opt.visualMeta.icedOnly)) ||
-                    (isBlack && Boolean(opt.visualMeta.requiresMilk));
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      disabled={disabled}
-                      onClick={() =>
-                        updateCoffee(
-                          { finishing: opt.code },
-                          false,
-                          opt.code === "finish_none"
-                            ? "Polos tanpa topping"
-                            : `${shortLabel(opt.name)} ditambahkan`
-                        )
-                      }
-                      className={`press-tactile relative flex items-center gap-2 rounded-[14px] border px-2.5 py-2 text-left ${
-                        active
-                          ? "border-[#356854] bg-[#EAF2EC]"
-                          : "border-[#E3DED5] bg-[#FAF7F2] hover:bg-[#F3EDE2]"
-                      } disabled:opacity-45`}
-                    >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white">
-                        <CoffeeIngredientGlyph
-                          code={opt.code}
-                          hex={opt.visualHex}
-                          className="h-5 w-5"
-                        />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[11px] font-semibold text-[#232A26]">
-                          {shortLabel(opt.name)}
-                        </span>
-                        <span className="font-mono-spec block text-[10px] text-[#9A4E31]">
-                          {opt.priceDelta > 0 ? `+${opt.priceDelta / 1000}rb` : "Gratis"}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Progressive Disclosure 1: Precision Takaran Sliders (ala Peno Lab sleek row) */}
-            <details className="pastel-disclosure rounded-[20px] border border-[#E3DED5] bg-white">
-              <summary className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 sm:px-5">
-                <span className="text-sm font-semibold text-[#232A26]">
-                  Atur Takaran Presisi
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <span className="font-mono-spec rounded-full bg-[#F3EDE2] px-3 py-1 text-xs font-medium text-[#525E57]">
-                    {shotIndex} Shot · Manis {coffee.sweetnessPct ?? 75}%
-                  </span>
-                  <ChevronIcon className="disclosure-chevron h-4 w-4 text-[#525E57] transition-transform duration-200" />
-                </span>
-              </summary>
-              <div className="space-y-4 border-t border-[#F1EDE5] px-5 py-4">
-                <div>
-                  <div className="flex justify-between text-xs font-semibold text-[#232A26]">
-                    <label htmlFor="hub-slider-shot">Kekuatan Espresso</label>
-                    <span className="font-mono-spec text-[#9A4E31]">
-                      {shotIndex} Shot
-                    </span>
+              {/* Inspector Panel 1: Biji & Susu Visual Swatch Grids */}
+              {coffeeTab === "dasar" ? (
+                <div className="mt-4 space-y-4">
+                  <div>
+                    <p className="mb-2 text-xs font-semibold text-[#525E57]">
+                      Biji Kopi
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {coffeeByStep("bean").map((opt) => {
+                        const active = coffee.bean === opt.code;
+                        const disabled =
+                          !opt.isAvailable ||
+                          (isHot && Boolean(opt.visualMeta.icedOnly));
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            disabled={disabled}
+                            onClick={() =>
+                              updateCoffee(
+                                { bean: opt.code },
+                                { pour: "espresso" },
+                                `${shortLabel(opt.name)} dituang`
+                              )
+                            }
+                            className={`press-tactile relative flex items-center gap-2.5 rounded-[16px] border p-2.5 text-left ${
+                              active
+                                ? "border-[#356854] bg-[#EAF2EC]"
+                                : "border-[#E3DED5] bg-[#FAF7F2] hover:bg-[#F3EDE2]"
+                            } disabled:opacity-45`}
+                          >
+                            {active ? (
+                              <span
+                                aria-hidden="true"
+                                className="absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-full bg-[#356854] text-white"
+                              >
+                                <CheckMarkIcon className="h-2.5 w-2.5" />
+                              </span>
+                            ) : null}
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white shadow-2xs">
+                              <CoffeeIngredientGlyph
+                                code={opt.code}
+                                hex={opt.visualHex}
+                                className="h-6 w-6"
+                              />
+                            </span>
+                            <span className="min-w-0 flex-1 pr-4">
+                              <span className="block truncate text-xs font-semibold text-[#232A26]">
+                                {shortLabel(opt.name)}
+                              </span>
+                              <span className="font-mono-spec block text-[10px] text-[#525E57]">
+                                {opt.priceDelta > 0
+                                  ? `+${opt.priceDelta / 1000}rb`
+                                  : "Termasuk"}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <input
-                    id="hub-slider-shot"
-                    type="range"
-                    min={1}
-                    max={3}
-                    step={1}
-                    value={shotIndex}
-                    onChange={(e) => {
-                      const val = Number(e.target.value);
-                      updateCoffee(
-                        {
-                          shot:
-                            val === 1
-                              ? "shot_single"
-                              : val === 3
-                                ? "shot_triple"
-                                : "shot_double",
-                        },
-                        true,
-                        `Espresso ${val} Shot`
-                      );
-                    }}
-                    className="teguk-slider mt-2 w-full"
-                  />
-                </div>
 
-                {!isBlack ? (
+                  <div className="border-t border-[#F1EDE5] pt-3.5">
+                    <p className="mb-2 text-xs font-semibold text-[#525E57]">
+                      Susu atau Mixer
+                    </p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {coffeeByStep("milk").map((opt) => {
+                        const active = coffee.milk === opt.code;
+                        const disabled =
+                          !opt.isAvailable ||
+                          (isHot && Boolean(opt.visualMeta.icedOnly));
+                        const pKind: PourKind = opt.visualMeta.isCitrus
+                          ? "citrus"
+                          : opt.visualMeta.isBlack
+                            ? "espresso"
+                            : "milk";
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            disabled={disabled}
+                            onClick={() =>
+                              updateCoffee(
+                                { milk: opt.code },
+                                { pour: pKind },
+                                `${shortLabel(opt.name)} dituang`
+                              )
+                            }
+                            className={`press-tactile relative flex flex-col items-center rounded-[16px] border p-2.5 text-center ${
+                              active
+                                ? "border-[#356854] bg-[#EAF2EC]"
+                                : "border-[#E3DED5] bg-[#FAF7F2] hover:bg-[#F3EDE2]"
+                            } disabled:opacity-45`}
+                          >
+                            {active ? (
+                              <span
+                                aria-hidden="true"
+                                className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#356854] text-white"
+                              >
+                                <CheckMarkIcon className="h-2.5 w-2.5" />
+                              </span>
+                            ) : null}
+                            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-2xs">
+                              <CoffeeIngredientGlyph
+                                code={opt.code}
+                                hex={opt.visualHex}
+                                className="h-6 w-6"
+                              />
+                            </span>
+                            <span className="mt-1.5 line-clamp-1 text-[11px] font-semibold text-[#232A26]">
+                              {shortLabel(opt.name)}
+                            </span>
+                            <span className="font-mono-spec text-[10px] text-[#9A4E31]">
+                              {opt.priceDelta > 0
+                                ? `+${opt.priceDelta / 1000}rb`
+                                : "Gratis"}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Inspector Panel 2: Sirup & Topping */}
+              {coffeeTab === "rasa" ? (
+                <div className="mt-4 space-y-4">
+                  <div>
+                    <p className="mb-2 text-xs font-semibold text-[#525E57]">
+                      Sirup &amp; Pemanis Alami
+                    </p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {coffeeByStep("syrup").map((opt) => {
+                        const active = coffee.syrup === opt.code;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            disabled={!opt.isAvailable}
+                            onClick={() =>
+                              updateCoffee(
+                                { syrup: opt.code },
+                                opt.code === "syrup_none" ? undefined : { pour: "syrup" },
+                                opt.code === "syrup_none"
+                                  ? "Tanpa sirup pemanis"
+                                  : `${shortLabel(opt.name)} dituang`
+                              )
+                            }
+                            className={`press-tactile relative flex flex-col items-center rounded-[16px] border p-2.5 text-center ${
+                              active
+                                ? "border-[#9A4E31] bg-[#F7ECE6]"
+                                : "border-[#E3DED5] bg-[#FAF7F2] hover:bg-[#F3EDE2]"
+                            } disabled:opacity-45`}
+                          >
+                            {active ? (
+                              <span
+                                aria-hidden="true"
+                                className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#9A4E31] text-white"
+                              >
+                                <CheckMarkIcon className="h-2.5 w-2.5" />
+                              </span>
+                            ) : null}
+                            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-2xs">
+                              <CoffeeIngredientGlyph
+                                code={opt.code}
+                                hex={opt.visualHex}
+                                className="h-6 w-6"
+                              />
+                            </span>
+                            <span className="mt-1.5 line-clamp-1 text-[11px] font-semibold text-[#232A26]">
+                              {shortLabel(opt.name)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="border-t border-[#F1EDE5] pt-3.5">
+                    <p className="mb-2 text-xs font-semibold text-[#525E57]">
+                      Topping &amp; Foam
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {coffeeByStep("finishing").map((opt) => {
+                        const active = coffee.finishing === opt.code;
+                        const disabled =
+                          !opt.isAvailable ||
+                          (isHot && Boolean(opt.visualMeta.icedOnly)) ||
+                          (isBlack && Boolean(opt.visualMeta.requiresMilk));
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            disabled={disabled}
+                            onClick={() =>
+                              updateCoffee(
+                                { finishing: opt.code },
+                                opt.code === "finish_jelly" ? { dropIce: true } : undefined,
+                                opt.code === "finish_none"
+                                  ? "Polos tanpa topping"
+                                  : `${shortLabel(opt.name)} ditambahkan`
+                              )
+                            }
+                            className={`press-tactile relative flex items-center gap-2.5 rounded-[16px] border p-2.5 text-left ${
+                              active
+                                ? "border-[#356854] bg-[#EAF2EC]"
+                                : "border-[#E3DED5] bg-[#FAF7F2] hover:bg-[#F3EDE2]"
+                            } disabled:opacity-45`}
+                          >
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white">
+                              <CoffeeIngredientGlyph
+                                code={opt.code}
+                                hex={opt.visualHex}
+                                className="h-6 w-6"
+                              />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-xs font-semibold text-[#232A26]">
+                                {shortLabel(opt.name)}
+                              </span>
+                              <span className="font-mono-spec block text-[10px] text-[#9A4E31]">
+                                {opt.priceDelta > 0
+                                  ? `+${opt.priceDelta / 1000}rb`
+                                  : "Gratis"}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Inspector Panel 3: Precision Takaran Sliders & Ice Drop */}
+              {coffeeTab === "presisi" ? (
+                <div className="mt-4 space-y-4">
                   <div>
                     <div className="flex justify-between text-xs font-semibold text-[#232A26]">
-                      <label htmlFor="hub-slider-milk">Rasio Susu / Mixer</label>
-                      <span className="font-mono-spec text-[#356854]">
-                        {coffee.milkRatioPct ?? 60}%
+                      <label htmlFor="hub-slider-shot">Kekuatan Espresso</label>
+                      <span className="font-mono-spec text-[#9A4E31]">
+                        {shotIndex} Shot
                       </span>
                     </div>
                     <input
-                      id="hub-slider-milk"
+                      id="hub-slider-shot"
                       type="range"
-                      min={20}
-                      max={90}
-                      step={5}
-                      value={coffee.milkRatioPct ?? 60}
+                      min={1}
+                      max={3}
+                      step={1}
+                      value={shotIndex}
                       onChange={(e) => {
-                        const pct = Number(e.target.value);
+                        const val = Number(e.target.value);
                         updateCoffee(
                           {
-                            milkRatioPct: pct,
-                            milkRatio: pctToMilkRatio(pct),
+                            shot:
+                              val === 1
+                                ? "shot_single"
+                                : val === 3
+                                  ? "shot_triple"
+                                  : "shot_double",
                           },
-                          false,
-                          `Rasio susu ${pct}%`
+                          { pour: "espresso" },
+                          `Espresso ${val} Shot`
                         );
                       }}
                       className="teguk-slider mt-2 w-full"
                     />
                   </div>
-                ) : null}
 
-                <div>
-                  <div className="flex justify-between text-xs font-semibold text-[#232A26]">
-                    <label htmlFor="hub-slider-sweet">Level Kemanisan</label>
-                    <span className="font-mono-spec text-[#9A4E31]">
-                      {coffee.sweetnessPct ?? 75}%
-                    </span>
-                  </div>
-                  <input
-                    id="hub-slider-sweet"
-                    type="range"
-                    min={0}
-                    max={100}
-                    step={5}
-                    value={coffee.sweetnessPct ?? 75}
-                    onChange={(e) => {
-                      const pct = Number(e.target.value);
-                      updateCoffee(
-                        {
-                          sweetnessPct: pct,
-                          sweetness: pctToSweetCode(pct),
-                        },
-                        false,
-                        `Level manis ${pct}%`
-                      );
-                    }}
-                    className="teguk-slider mt-2 w-full"
-                  />
-                </div>
-
-                {!isHot ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <span className="text-xs font-semibold text-[#232A26]">
-                      Takaran Es Batu
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {coffeeByStep("ice").map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() =>
-                            updateCoffee(
-                              { ice: opt.code },
-                              false,
-                              `Es batu: ${opt.name}`
-                            )
-                          }
-                          className={`press-tactile min-h-9 rounded-full border px-3 text-xs font-semibold ${
-                            coffee.ice === opt.code
-                              ? "border-[#356854] bg-[#EAF2EC] text-[#232A26]"
-                              : "border-[#E3DED5] bg-[#FAF7F2] text-[#525E57]"
-                          }`}
-                        >
-                          {opt.name}
-                        </button>
-                      ))}
+                  {!isBlack ? (
+                    <div>
+                      <div className="flex justify-between text-xs font-semibold text-[#232A26]">
+                        <label htmlFor="hub-slider-milk">Rasio Susu / Mixer</label>
+                        <span className="font-mono-spec text-[#356854]">
+                          {coffee.milkRatioPct ?? 60}%
+                        </span>
+                      </div>
+                      <input
+                        id="hub-slider-milk"
+                        type="range"
+                        min={20}
+                        max={90}
+                        step={5}
+                        value={coffee.milkRatioPct ?? 60}
+                        onChange={(e) => {
+                          const pct = Number(e.target.value);
+                          updateCoffee(
+                            {
+                              milkRatioPct: pct,
+                              milkRatio: pctToMilkRatio(pct),
+                            },
+                            undefined,
+                            `Rasio susu ${pct}%`
+                          );
+                        }}
+                        className="teguk-slider mt-2 w-full"
+                      />
                     </div>
-                  </div>
-                ) : null}
-              </div>
-            </details>
+                  ) : null}
 
-            {/* Progressive Disclosure 2: Nixtio Pastel Arc Gauge + Save Recipe */}
+                  <div>
+                    <div className="flex justify-between text-xs font-semibold text-[#232A26]">
+                      <label htmlFor="hub-slider-sweet">Level Kemanisan</label>
+                      <span className="font-mono-spec text-[#9A4E31]">
+                        {coffee.sweetnessPct ?? 75}%
+                      </span>
+                    </div>
+                    <input
+                      id="hub-slider-sweet"
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={5}
+                      value={coffee.sweetnessPct ?? 75}
+                      onChange={(e) => {
+                        const pct = Number(e.target.value);
+                        updateCoffee(
+                          {
+                            sweetnessPct: pct,
+                            sweetness: pctToSweetCode(pct),
+                          },
+                          undefined,
+                          `Level manis ${pct}%`
+                        );
+                      }}
+                      className="teguk-slider mt-2 w-full"
+                    />
+                  </div>
+
+                  {!isHot ? (
+                    <div className="space-y-2 border-t border-[#F1EDE5] pt-3">
+                      <span className="block text-xs font-semibold text-[#232A26]">
+                        Takaran Es Batu
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {coffeeByStep("ice").map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() =>
+                              updateCoffee(
+                                { ice: opt.code },
+                                { dropIce: opt.code !== "ice_none" },
+                                `Es batu: ${opt.name}`
+                              )
+                            }
+                            className={`press-tactile min-h-9 rounded-full border px-3 text-xs font-semibold ${
+                              coffee.ice === opt.code
+                                ? "border-[#356854] bg-[#EAF2EC] text-[#232A26]"
+                                : "border-[#E3DED5] bg-[#FAF7F2] text-[#525E57]"
+                            }`}
+                          >
+                            {opt.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+
+            {/* Progressive Disclosure: Nixtio Segmented Pastel Arc Gauge & Simpan Resep */}
             <details className="pastel-disclosure rounded-[20px] border border-[#E3DED5] bg-white">
-              <summary className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 sm:px-5">
-                <span className="text-sm font-semibold text-[#232A26]">
+              <summary className="flex min-h-13 items-center justify-between gap-2 px-4 py-3">
+                <span className="text-xs font-semibold text-[#232A26] sm:text-sm">
                   Profil Rasa, Kalori &amp; Simpan Resep
                 </span>
                 <span className="inline-flex items-center gap-2">
-                  <span className="font-mono-spec rounded-full bg-[#EAF2EC] px-3 py-1 text-xs font-medium text-[#356854]">
+                  <span className="font-mono-spec rounded-full bg-[#EAF2EC] px-2.5 py-0.5 text-xs font-medium text-[#356854]">
                     ~{coffeeTaste.totalKcal} kkal
                   </span>
                   <ChevronIcon className="disclosure-chevron h-4 w-4 text-[#525E57] transition-transform duration-200" />
                 </span>
               </summary>
-              <div className="space-y-4 border-t border-[#F1EDE5] px-5 py-4">
+              <div className="space-y-4 border-t border-[#F1EDE5] px-4 py-4">
                 <PastelArcGauge
                   kcal={coffeeTaste.totalKcal}
                   goalKcal={380}
@@ -1580,7 +1931,7 @@ export function TableHubClient({
                     { label: "Kafein", value: coffeeTaste.metrics.caffeine, color: "#232A26" },
                   ]}
                 />
-                <div className="flex flex-col gap-2.5 border-t border-[#F1EDE5] pt-3 sm:flex-row sm:items-end">
+                <div className="flex flex-col gap-2 border-t border-[#F1EDE5] pt-3 sm:flex-row sm:items-end">
                   <div className="flex-1">
                     <label
                       htmlFor="coffee-recipe-name"
@@ -1611,8 +1962,8 @@ export function TableHubClient({
               </div>
             </details>
 
-            {/* Bento Espresso Capsule CTA Bar (ala Peno Lab & Gm Shamim) */}
-            <div className="flex items-center justify-between gap-4 rounded-full bg-[#232A26] p-2 pl-6 text-white shadow-[0_12px_28px_rgba(35,42,38,0.14)]">
+            {/* Espresso Capsule Primary CTA */}
+            <div className="flex items-center justify-between gap-3 rounded-full bg-[#232A26] p-2 pl-5 text-white shadow-[0_12px_28px_rgba(35,42,38,0.14)]">
               <div>
                 <p className="text-[11px] text-[#C5D1CA]">Total Racikan Kopi</p>
                 <p className="font-mono-spec text-lg font-medium text-white">
@@ -1632,23 +1983,30 @@ export function TableHubClient({
       ) : null}
 
       {/* ====================================================================
-          MODE 2: RACIK PIRING (Gm Shamim Playful Bento Tray + Cutout Swatches)
+          MODE 2: RACIK PIRING (7-Col 3D-Tilt Bento Tray + 5-Col Draggable Swatches)
           ==================================================================== */}
       {!loading && !errorMsg && mode === "piring" ? (
         <section
           aria-label="Racik Piring Warung"
-          className="mt-5 grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-7"
+          className="mt-4 grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6"
         >
-          {/* Left 5 Cols: Playful Pastel Peach Bento Tray Stage */}
-          <aside className="rounded-[28px] border border-[#EBDDD5] bg-[#F7ECE6] p-5 sm:p-6 lg:sticky lg:top-20 lg:col-span-5">
-            <div className="flex items-start justify-between gap-3">
+          {/* LEFT 7 COLS: 3D-TILT INTERACTIVE BENTO WARUNG STAGE */}
+          <aside className="relative min-w-0 overflow-hidden rounded-[30px] border border-[#EBDDD5] bg-[#F7ECE6] p-5 sm:p-6 lg:sticky lg:top-20 lg:col-span-7">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none overflow-hidden text-center font-display text-[clamp(3rem,6.5vw,5.2rem)] font-semibold leading-none tracking-[-0.04em] text-[#9A4E31]/[0.07]"
+            >
+              {activeProtShort.toUpperCase()}
+            </div>
+
+            <div className="relative z-10 flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="truncate font-display text-xl font-medium text-[#232A26]">
+                <h2 className="truncate font-display text-xl font-medium text-[#232A26] sm:text-2xl">
                   {bowl.customName?.trim() || "Piring Prasmanan Anda"}
                 </h2>
                 <p className="mt-0.5 text-xs font-medium text-[#5B4A42]">
                   {bowl.portionSize === "JUMBO" ? "Porsi Jumbo" : "Porsi Reguler"} · ~
-                  {bowlProfile.totalKcal} kkal
+                  {bowlProfile.totalKcal} kkal · Tarik lauk langsung ke baki
                 </p>
               </div>
               <span className="font-mono-spec shrink-0 rounded-full bg-white px-3.5 py-1.5 text-sm font-medium text-[#9A4E31] shadow-[0_2px_10px_rgba(91,74,66,0.08)]">
@@ -1656,24 +2014,31 @@ export function TableHubClient({
               </span>
             </div>
 
-            <div className="my-4 flex justify-center">
+            <div className="relative z-10 my-5 flex justify-center">
               <BowlCanvas
                 config={bowl}
                 componentsByCode={bowlByCode}
+                dropPulseKey={dropPulseKey}
+                onDropIngredient={(stepKey, code, name) =>
+                  plateIngredient(stepKey, code, name)
+                }
                 onClearSlot={(slot) => {
                   setBowl((prev) => ({
                     ...prev,
                     [slot]: slot === "veg" ? "veg_none" : "egg_none",
                   }));
+                  soundFx.playPlateDrop();
                   setBowlStatusPill(
-                    slot === "veg" ? "Sayur dilepas dari piring" : "Telur dilepas dari piring"
+                    slot === "veg"
+                      ? "Sayur dilepas dari piring"
+                      : "Telur dilepas dari piring"
                   );
                 }}
               />
             </div>
 
-            {/* Gm Shamim Real-Time Status Pill */}
-            <div className="flex justify-center">
+            {/* Real-Time Status Pill */}
+            <div className="relative z-10 flex justify-center">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={bowlStatusPill}
@@ -1681,7 +2046,7 @@ export function TableHubClient({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.2 }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/90 bg-white/92 px-3.5 py-1.5 text-xs font-semibold text-[#232A26] shadow-[0_4px_14px_rgba(91,74,66,0.08)]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-[#232A26] shadow-[0_4px_14px_rgba(91,74,66,0.08)]"
                 >
                   <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#356854] text-white">
                     <CheckMarkIcon className="h-2.5 w-2.5" />
@@ -1691,31 +2056,62 @@ export function TableHubClient({
               </AnimatePresence>
             </div>
 
-            {/* Gm Shamim Mini-Circle Ingredient Stack ("Isi piringmu") */}
-            <div className="mt-4 rounded-[18px] bg-white/74 p-3 backdrop-blur-sm">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-[#5B4A42]">
-                <span>Isi piringmu ({activeBowlStack.length} komponen)</span>
-                <span>Ketuk sayur/telur untuk lepas</span>
+            {/* Portion Toggle + Acak Chef Cascade */}
+            <div className="relative z-10 mt-4 flex flex-col gap-2 sm:flex-row">
+              <div className="grid flex-1 grid-cols-2 rounded-full border border-[#E5D4CA] bg-white p-1">
+                {(["REGULER", "JUMBO"] as const).map((sz) => (
+                  <button
+                    key={sz}
+                    type="button"
+                    onClick={() => {
+                      setBowl((prev) => ({ ...prev, portionSize: sz }));
+                      setDropPulseKey((k) => k + 1);
+                      soundFx.playPlateDrop();
+                      setBowlStatusPill(
+                        sz === "JUMBO"
+                          ? "Porsi Jumbo diaktifkan"
+                          : "Porsi Reguler dipilih"
+                      );
+                    }}
+                    className={`press-tactile min-h-10 rounded-full px-3 text-xs font-semibold ${
+                      (bowl.portionSize || "REGULER") === sz
+                        ? "bg-[#9A4E31] text-white"
+                        : "text-[#5B4A42]"
+                    }`}
+                  >
+                    {sz === "REGULER" ? "Porsi Reguler" : "Porsi Jumbo (+6rb)"}
+                  </button>
+                ))}
               </div>
-              <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-0.5">
+              <button
+                type="button"
+                onClick={handleRandomizeBowl}
+                className="press-tactile min-h-12 rounded-full border border-white bg-white/85 px-5 text-xs font-semibold text-[#9A4E31] shadow-xs hover:bg-white"
+              >
+                Acak Chef
+              </button>
+            </div>
+
+            {/* Mini-Circle Ingredient Stack ("Isi piringmu") */}
+            <div className="relative z-10 mt-3.5 flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-white/74 px-4 py-2.5 backdrop-blur-sm">
+              <div className="flex items-center gap-2 overflow-x-auto">
+                <span className="text-[11px] font-semibold text-[#5B4A42]">
+                  Isi piring:
+                </span>
                 {activeBowlStack.map((chip) => {
-                  const inner = (
-                    <>
-                      <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-[#E7D8CE] bg-white p-1 shadow-2xs">
-                        <img
-                          src={chip.img}
-                          alt={chip.label}
-                          width={36}
-                          height={36}
-                          className={`h-full w-full object-contain ${
-                            chip.isGreen ? "hue-rotate-[88deg]" : ""
-                          }`}
-                        />
-                      </span>
-                      <span className="max-w-[60px] truncate text-[10px] font-semibold text-[#232A26]">
-                        {chip.label}
-                      </span>
-                    </>
+                  const content = (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E7D8CE] bg-white py-0.5 pl-1 pr-2.5 text-[11px] font-semibold text-[#232A26]">
+                      <img
+                        src={chip.img}
+                        alt={chip.label}
+                        width={22}
+                        height={22}
+                        className={`h-5 w-5 object-contain ${
+                          chip.isGreen ? "hue-rotate-[88deg]" : ""
+                        }`}
+                      />
+                      <span>{chip.label}</span>
+                    </span>
                   );
                   return chip.removable ? (
                     <button
@@ -1723,50 +2119,24 @@ export function TableHubClient({
                       type="button"
                       onClick={chip.removable}
                       title={`Ketuk untuk melepas ${chip.label}`}
-                      className="press-tactile flex shrink-0 flex-col items-center gap-1"
+                      className="press-tactile shrink-0"
                     >
-                      {inner}
+                      {content}
                     </button>
                   ) : (
-                    <div
-                      key={chip.code}
-                      className="flex shrink-0 flex-col items-center gap-1"
-                    >
-                      {inner}
-                    </div>
+                    <span key={chip.code} className="shrink-0">
+                      {content}
+                    </span>
                   );
                 })}
               </div>
             </div>
-
-            {/* Reguler / Jumbo Switch */}
-            <div className="mt-3.5 grid grid-cols-2 rounded-full border border-[#E5D4CA] bg-white p-1">
-              {(["REGULER", "JUMBO"] as const).map((sz) => (
-                <button
-                  key={sz}
-                  type="button"
-                  onClick={() => {
-                    setBowl((prev) => ({ ...prev, portionSize: sz }));
-                    setBowlStatusPill(
-                      sz === "JUMBO" ? "Porsi Jumbo diaktifkan" : "Porsi Reguler dipilih"
-                    );
-                  }}
-                  className={`press-tactile min-h-10 rounded-full px-3 text-xs font-semibold ${
-                    (bowl.portionSize || "REGULER") === sz
-                      ? "bg-[#9A4E31] text-white"
-                      : "text-[#5B4A42]"
-                  }`}
-                >
-                  {sz === "REGULER" ? "Porsi Reguler" : "Porsi Jumbo (+6rb)"}
-                </button>
-              ))}
-            </div>
           </aside>
 
-          {/* Right 7 Cols: Photo Preset Dock + Visual Cutout Swatch Grid + Progressive Disclosure */}
-          <div className="space-y-4 lg:col-span-7">
+          {/* RIGHT 5 COLS: COMPACT DRAGGABLE CUTOUT SWATCH INSPECTOR */}
+          <div className="min-w-0 space-y-3.5 lg:col-span-5">
             {/* Photo Preset Dock */}
-            <div className="flex gap-2.5 overflow-x-auto pb-1">
+            <div className="flex gap-2 overflow-x-auto pb-1">
               {bowlPresets.map((preset) => {
                 const thumb =
                   BOWL_PRESET_PHOTOS[preset.name] ||
@@ -1777,7 +2147,7 @@ export function TableHubClient({
                     key={preset.id}
                     type="button"
                     onClick={() => applyBowlPreset(preset)}
-                    className={`press-tactile flex min-h-14 shrink-0 items-center gap-2.5 rounded-[18px] border p-2 pr-3.5 text-left ${
+                    className={`press-tactile flex min-h-12 shrink-0 items-center gap-2 rounded-full border p-1.5 pr-3.5 text-left ${
                       active
                         ? "border-[#9A4E31] bg-[#F7ECE6]"
                         : "border-[#E3DED5] bg-white hover:bg-[#F3EDE2]"
@@ -1786,9 +2156,9 @@ export function TableHubClient({
                     <img
                       src={thumb}
                       alt={preset.name}
-                      width={44}
-                      height={44}
-                      className="h-10 w-10 shrink-0 rounded-full object-cover"
+                      width={36}
+                      height={36}
+                      className="h-8 w-8 shrink-0 rounded-full object-cover"
                     />
                     <span className="text-xs font-semibold text-[#232A26]">
                       {preset.name}
@@ -1798,337 +2168,397 @@ export function TableHubClient({
               })}
             </div>
 
-            {/* Consolidated Bento Card 1: Nasi & Etalase Lauk Utama (4-Col Cutout Swatches!) */}
-            <div className="space-y-4 rounded-[24px] border border-[#E3DED5] bg-white p-4 sm:p-5">
-              <div>
-                <h3 className="font-display text-base font-medium text-[#232A26]">
-                  1. Nasi &amp; Lauk Utama
-                </h3>
-                <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  {bowlByStep("base").map((opt) => {
-                    const active = bowl.base === opt.code;
-                    const thumb =
-                      (opt.visualMeta.imagePath as string) ||
-                      "/images/lauk/cutout-nasi-jeruk.png";
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        disabled={!opt.isAvailable}
-                        onClick={() => {
-                          setBowl((prev) => ({ ...prev, base: opt.code }));
-                          setBowlStatusPill(`${shortLabel(opt.name)} dipilih`);
-                        }}
-                        className={`press-tactile relative flex flex-col items-center rounded-[18px] border p-2.5 text-center ${
-                          active
-                            ? "border-[#9A4E31] bg-[#F7ECE6]"
-                            : "border-[#E3DED5] bg-[#FAF7F2] hover:bg-[#F3EDE2]"
-                        } disabled:opacity-45`}
-                      >
-                        {active ? (
-                          <span
-                            aria-hidden="true"
-                            className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#9A4E31] text-white"
-                          >
-                            <CheckMarkIcon className="h-3 w-3" />
-                          </span>
-                        ) : null}
-                        <img
-                          src={thumb}
-                          alt={opt.name}
-                          width={56}
-                          height={56}
-                          className="h-12 w-12 rounded-full object-cover shadow-2xs"
-                        />
-                        <span className="mt-1.5 line-clamp-1 text-xs font-semibold text-[#232A26]">
-                          {shortLabel(opt.name)}
-                        </span>
-                        <span className="font-mono-spec text-[11px] text-[#9A4E31]">
-                          {formatRupiah(opt.priceDelta)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+            {/* Single Compact Draggable Bento Card */}
+            <div className="rounded-[26px] border border-[#E3DED5] bg-white p-4 shadow-[0_6px_24px_rgba(35,42,38,0.04)] sm:p-5">
+              <div
+                role="tablist"
+                aria-label="Kelompok lauk warung"
+                className="grid grid-cols-3 rounded-full bg-[#F6F2EA] p-1"
+              >
+                {(
+                  [
+                    { key: "utama", label: "Nasi & Lauk" },
+                    { key: "sambal", label: "Sayur & Sambal" },
+                    { key: "pelengkap", label: "Telur & Krenyes" },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={bowlTab === t.key}
+                    onClick={() => setBowlTab(t.key)}
+                    className={`press-tactile min-h-9 rounded-full text-xs font-semibold ${
+                      bowlTab === t.key
+                        ? "bg-white text-[#232A26] shadow-xs"
+                        : "text-[#525E57] hover:text-[#232A26]"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
               </div>
 
-              <div className="border-t border-[#F1EDE5] pt-3.5">
-                <p className="mb-2.5 text-xs font-semibold text-[#525E57]">
-                  Etalase Lauk Utama
-                </p>
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-                  {bowlByStep("protein").map((opt) => {
-                    const active = bowl.protein === opt.code;
-                    const cutout = getCutoutPath(
-                      opt,
-                      "/images/lauk/cutout-ayam-suwir.png"
-                    );
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        disabled={!opt.isAvailable}
-                        onClick={() => {
-                          setBowl((prev) => ({ ...prev, protein: opt.code }));
-                          setBowlStatusPill(`${shortLabel(opt.name)} ditambahkan`);
-                        }}
-                        className={`press-tactile relative flex flex-col items-center rounded-[16px] border p-2.5 text-center ${
-                          active
-                            ? "border-[#9A4E31] bg-[#F7ECE6]"
-                            : "border-[#E3DED5] bg-[#FAF7F2] hover:bg-[#F3EDE2]"
-                        } disabled:opacity-45`}
-                      >
-                        {active ? (
-                          <span
-                            aria-hidden="true"
-                            className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#9A4E31] text-white"
+              {/* Bowl Tab 1: Nasi & Etalase Lauk Utama (Draggable!) */}
+              {bowlTab === "utama" ? (
+                <div className="mt-4 space-y-4">
+                  <div>
+                    <p className="mb-2 text-xs font-semibold text-[#525E57]">
+                      Nasi atau Mie (ketuk atau tarik ke baki)
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {bowlByStep("base").map((opt) => {
+                        const active = bowl.base === opt.code;
+                        const thumb =
+                          (opt.visualMeta.imagePath as string) ||
+                          "/images/lauk/cutout-nasi-jeruk.png";
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            draggable
+                            onDragStart={(e) =>
+                              attachBowlDrag(e, "base", opt.code, opt.name)
+                            }
+                            disabled={!opt.isAvailable}
+                            onClick={() =>
+                              plateIngredient("base", opt.code, opt.name)
+                            }
+                            className={`press-tactile relative flex items-center gap-2.5 rounded-[16px] border p-2.5 text-left ${
+                              active
+                                ? "border-[#9A4E31] bg-[#F7ECE6]"
+                                : "border-[#E3DED5] bg-[#FAF7F2] hover:bg-[#F3EDE2]"
+                            } disabled:opacity-45`}
                           >
-                            <CheckMarkIcon className="h-2.5 w-2.5" />
-                          </span>
-                        ) : null}
-                        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white p-1 shadow-2xs">
-                          <img
-                            src={cutout}
-                            alt={opt.name}
-                            width={48}
-                            height={48}
-                            className="h-full w-full object-contain"
-                          />
-                        </span>
-                        <span className="mt-1.5 line-clamp-1 text-[11px] font-semibold text-[#232A26]">
-                          {shortLabel(opt.name)}
-                        </span>
-                        <span className="font-mono-spec text-[10px] text-[#9A4E31]">
-                          +{opt.priceDelta / 1000}rb
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* Consolidated Bento Card 2: Sayur & Sambal */}
-            <div className="space-y-4 rounded-[24px] border border-[#E3DED5] bg-white p-4 sm:p-5">
-              <div>
-                <h3 className="font-display text-base font-medium text-[#232A26]">
-                  2. Sayur &amp; Sambal
-                </h3>
-                <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {bowlByStep("veg").map((opt) => {
-                    const active = (bowl.veg || "veg_none") === opt.code;
-                    const cutout =
-                      opt.code === "veg_none"
-                        ? null
-                        : getCutoutPath(opt, "/images/lauk/cutout-orek-tempe.png");
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        disabled={!opt.isAvailable}
-                        onClick={() => {
-                          setBowl((prev) => ({ ...prev, veg: opt.code }));
-                          setBowlStatusPill(
-                            opt.code === "veg_none"
-                              ? "Tanpa sayur pendamping"
-                              : `${shortLabel(opt.name)} ditambahkan`
-                          );
-                        }}
-                        className={`press-tactile relative flex flex-col items-center rounded-[16px] border p-2.5 text-center ${
-                          active
-                            ? "border-[#356854] bg-[#EAF2EC]"
-                            : "border-[#E3DED5] bg-[#FAF7F2] hover:bg-[#F3EDE2]"
-                        } disabled:opacity-45`}
-                      >
-                        {active ? (
-                          <span
-                            aria-hidden="true"
-                            className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#356854] text-white"
-                          >
-                            <CheckMarkIcon className="h-2.5 w-2.5" />
-                          </span>
-                        ) : null}
-                        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white p-1 shadow-2xs">
-                          {cutout ? (
+                            {active ? (
+                              <span
+                                aria-hidden="true"
+                                className="absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-full bg-[#9A4E31] text-white"
+                              >
+                                <CheckMarkIcon className="h-2.5 w-2.5" />
+                              </span>
+                            ) : null}
                             <img
-                              src={cutout}
-                              alt={opt.name}
-                              width={44}
-                              height={44}
-                              className="h-full w-full object-contain"
-                            />
-                          ) : (
-                            <CoffeeIngredientGlyph code="syrup_none" className="h-6 w-6" />
-                          )}
-                        </span>
-                        <span className="mt-1.5 line-clamp-1 text-[11px] font-semibold text-[#232A26]">
-                          {shortLabel(opt.name)}
-                        </span>
-                        <span className="font-mono-spec text-[10px] text-[#356854]">
-                          {opt.priceDelta > 0 ? `+${opt.priceDelta / 1000}rb` : "Polos"}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="space-y-3 border-t border-[#F1EDE5] pt-3.5">
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {bowlByStep("sauce").map((opt) => {
-                    const active = bowl.sauce === opt.code;
-                    const isGreen = opt.code === "sauce_ijo";
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        disabled={!opt.isAvailable}
-                        onClick={() => {
-                          setBowl((prev) => ({ ...prev, sauce: opt.code }));
-                          setBowlStatusPill(`${shortLabel(opt.name)} ditambahkan`);
-                        }}
-                        className={`press-tactile relative flex items-center gap-2 rounded-[14px] border px-2.5 py-2 text-left ${
-                          active
-                            ? "border-[#9A4E31] bg-[#F7ECE6]"
-                            : "border-[#E3DED5] bg-[#FAF7F2] hover:bg-[#F3EDE2]"
-                        }`}
-                      >
-                        <img
-                          src="/images/lauk/cutout-sambal-merah.png"
-                          alt={opt.name}
-                          width={30}
-                          height={30}
-                          className={`h-7 w-7 shrink-0 object-contain ${
-                            isGreen ? "hue-rotate-[88deg]" : ""
-                          }`}
-                        />
-                        <span className="line-clamp-1 text-[11px] font-semibold text-[#232A26]">
-                          {shortLabel(opt.name)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="grid grid-cols-4 gap-2">
-                  {bowlByStep("spice").map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => {
-                        setBowl((prev) => ({ ...prev, spice: opt.code }));
-                        setBowlStatusPill(`Pedas: ${opt.name}`);
-                      }}
-                      className={`press-tactile min-h-10 rounded-full border px-2 text-xs font-semibold ${
-                        bowl.spice === opt.code
-                          ? "border-[#9A4E31] bg-[#9A4E31] text-white"
-                          : "border-[#E3DED5] bg-[#FAF7F2] text-[#232A26]"
-                      }`}
-                    >
-                      {opt.name.split(" - ")[0]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Progressive Disclosure 1: Telur, Perkedel & Kerupuk */}
-            <details className="pastel-disclosure rounded-[20px] border border-[#E3DED5] bg-white">
-              <summary className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 sm:px-5">
-                <span className="text-sm font-semibold text-[#232A26]">
-                  Tambah Telur, Perkedel &amp; Kerupuk
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <span className="font-mono-spec rounded-full bg-[#F7ECE6] px-3 py-1 text-xs font-medium text-[#5B4A42]">
-                    {shortLabel(bowlByCode.get(bowl.egg)?.name || "Polos")}
-                  </span>
-                  <ChevronIcon className="disclosure-chevron h-4 w-4 text-[#525E57] transition-transform duration-200" />
-                </span>
-              </summary>
-              <div className="space-y-4 border-t border-[#F1EDE5] px-5 py-4">
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {bowlByStep("egg").map((opt) => {
-                    const active = bowl.egg === opt.code;
-                    const cutout =
-                      opt.code === "egg_none"
-                        ? null
-                        : getCutoutPath(opt, "/images/lauk/cutout-telur-mata-sapi.png");
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => {
-                          setBowl((prev) => ({ ...prev, egg: opt.code }));
-                          setBowlStatusPill(
-                            opt.code === "egg_none"
-                              ? "Tanpa telur tambahan"
-                              : `${shortLabel(opt.name)} ditambahkan`
-                          );
-                        }}
-                        className={`press-tactile relative flex flex-col items-center rounded-[16px] border p-2.5 text-center ${
-                          active
-                            ? "border-[#9A4E31] bg-[#F7ECE6]"
-                            : "border-[#E3DED5] bg-[#FAF7F2]"
-                        }`}
-                      >
-                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white p-1">
-                          {cutout ? (
-                            <img
-                              src={cutout}
+                              src={thumb}
                               alt={opt.name}
                               width={40}
                               height={40}
-                              className="h-full w-full object-contain"
+                              className="h-10 w-10 shrink-0 rounded-full object-cover shadow-2xs"
                             />
-                          ) : (
-                            <CoffeeIngredientGlyph code="syrup_none" className="h-6 w-6" />
-                          )}
-                        </span>
-                        <span className="mt-1.5 line-clamp-1 text-[11px] font-semibold text-[#232A26]">
-                          {shortLabel(opt.name)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                            <span className="min-w-0 flex-1 pr-4">
+                              <span className="block truncate text-xs font-semibold text-[#232A26]">
+                                {shortLabel(opt.name)}
+                              </span>
+                              <span className="font-mono-spec block text-[10px] text-[#9A4E31]">
+                                {formatRupiah(opt.priceDelta)}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-                <div className="flex flex-wrap gap-2 border-t border-[#F1EDE5] pt-3">
-                  {bowlByStep("topping").map((opt) => {
-                    const active = bowl.toppings.includes(opt.code);
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => toggleBowlTopping(opt.code, opt.name)}
-                        aria-pressed={active}
-                        className={`press-tactile min-h-10 rounded-full border px-3.5 text-xs font-semibold ${
-                          active
-                            ? "border-[#356854] bg-[#EAF2EC] text-[#232A26]"
-                            : "border-[#E3DED5] bg-white text-[#525E57]"
-                        }`}
-                      >
-                        {opt.name} (+{opt.priceDelta / 1000}rb)
-                      </button>
-                    );
-                  })}
+                  <div className="border-t border-[#F1EDE5] pt-3.5">
+                    <p className="mb-2 text-xs font-semibold text-[#525E57]">
+                      Etalase Lauk Utama
+                    </p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {bowlByStep("protein").map((opt) => {
+                        const active = bowl.protein === opt.code;
+                        const cutout = getCutoutPath(
+                          opt,
+                          "/images/lauk/cutout-ayam-suwir.png"
+                        );
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            draggable
+                            onDragStart={(e) =>
+                              attachBowlDrag(e, "protein", opt.code, opt.name)
+                            }
+                            disabled={!opt.isAvailable}
+                            onClick={() =>
+                              plateIngredient("protein", opt.code, opt.name)
+                            }
+                            className={`press-tactile relative flex flex-col items-center rounded-[16px] border p-2.5 text-center ${
+                              active
+                                ? "border-[#9A4E31] bg-[#F7ECE6]"
+                                : "border-[#E3DED5] bg-[#FAF7F2] hover:bg-[#F3EDE2]"
+                            } disabled:opacity-45`}
+                          >
+                            {active ? (
+                              <span
+                                aria-hidden="true"
+                                className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#9A4E31] text-white"
+                              >
+                                <CheckMarkIcon className="h-2.5 w-2.5" />
+                              </span>
+                            ) : null}
+                            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white p-1 shadow-2xs">
+                              <img
+                                src={cutout}
+                                alt={opt.name}
+                                width={44}
+                                height={44}
+                                className="h-full w-full object-contain"
+                              />
+                            </span>
+                            <span className="mt-1.5 line-clamp-1 text-[11px] font-semibold text-[#232A26]">
+                              {shortLabel(opt.name)}
+                            </span>
+                            <span className="font-mono-spec text-[10px] text-[#9A4E31]">
+                              +{opt.priceDelta / 1000}rb
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </details>
+              ) : null}
 
-            {/* Progressive Disclosure 2: Nixtio Pastel Arc Gauge + Nama Piring */}
+              {/* Bowl Tab 2: Sayur & Sambal */}
+              {bowlTab === "sambal" ? (
+                <div className="mt-4 space-y-4">
+                  <div>
+                    <p className="mb-2 text-xs font-semibold text-[#525E57]">
+                      Sayur Pendamping
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {bowlByStep("veg").map((opt) => {
+                        const active = (bowl.veg || "veg_none") === opt.code;
+                        const cutout =
+                          opt.code === "veg_none"
+                            ? null
+                            : getCutoutPath(opt, "/images/lauk/cutout-orek-tempe.png");
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            draggable={opt.code !== "veg_none"}
+                            onDragStart={(e) =>
+                              attachBowlDrag(e, "veg", opt.code, opt.name)
+                            }
+                            disabled={!opt.isAvailable}
+                            onClick={() =>
+                              plateIngredient("veg", opt.code, opt.name)
+                            }
+                            className={`press-tactile relative flex items-center gap-2.5 rounded-[16px] border p-2.5 text-left ${
+                              active
+                                ? "border-[#356854] bg-[#EAF2EC]"
+                                : "border-[#E3DED5] bg-[#FAF7F2] hover:bg-[#F3EDE2]"
+                            } disabled:opacity-45`}
+                          >
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white p-1">
+                              {cutout ? (
+                                <img
+                                  src={cutout}
+                                  alt={opt.name}
+                                  width={40}
+                                  height={40}
+                                  className="h-full w-full object-contain"
+                                />
+                              ) : (
+                                <CoffeeIngredientGlyph
+                                  code="syrup_none"
+                                  className="h-6 w-6"
+                                />
+                              )}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-xs font-semibold text-[#232A26]">
+                                {shortLabel(opt.name)}
+                              </span>
+                              <span className="font-mono-spec block text-[10px] text-[#356854]">
+                                {opt.priceDelta > 0
+                                  ? `+${opt.priceDelta / 1000}rb`
+                                  : "Polos"}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5 border-t border-[#F1EDE5] pt-3.5">
+                    <p className="text-xs font-semibold text-[#525E57]">
+                      Pilihan Sambal &amp; Level Pedas
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {bowlByStep("sauce").map((opt) => {
+                        const active = bowl.sauce === opt.code;
+                        const isGreen = opt.code === "sauce_ijo";
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            draggable
+                            onDragStart={(e) =>
+                              attachBowlDrag(e, "sauce", opt.code, opt.name)
+                            }
+                            disabled={!opt.isAvailable}
+                            onClick={() =>
+                              plateIngredient("sauce", opt.code, opt.name)
+                            }
+                            className={`press-tactile flex items-center gap-2 rounded-[14px] border px-2.5 py-2 text-left ${
+                              active
+                                ? "border-[#9A4E31] bg-[#F7ECE6]"
+                                : "border-[#E3DED5] bg-[#FAF7F2]"
+                            }`}
+                          >
+                            <img
+                              src="/images/lauk/cutout-sambal-merah.png"
+                              alt={opt.name}
+                              width={28}
+                              height={28}
+                              className={`h-7 w-7 shrink-0 object-contain ${
+                                isGreen ? "hue-rotate-[88deg]" : ""
+                              }`}
+                            />
+                            <span className="truncate text-xs font-semibold text-[#232A26]">
+                              {shortLabel(opt.name)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-2">
+                      {bowlByStep("spice").map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setBowl((prev) => ({ ...prev, spice: opt.code }));
+                            soundFx.playPlateDrop();
+                            setBowlStatusPill(`Pedas: ${opt.name}`);
+                          }}
+                          className={`press-tactile min-h-10 rounded-full border px-2 text-xs font-semibold ${
+                            bowl.spice === opt.code
+                              ? "border-[#9A4E31] bg-[#9A4E31] text-white"
+                              : "border-[#E3DED5] bg-[#FAF7F2] text-[#232A26]"
+                          }`}
+                        >
+                          {opt.name.split(" - ")[0]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Bowl Tab 3: Telur, Perkedel & Kerupuk */}
+              {bowlTab === "pelengkap" ? (
+                <div className="mt-4 space-y-4">
+                  <div>
+                    <p className="mb-2 text-xs font-semibold text-[#525E57]">
+                      Telur &amp; Perkedel
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {bowlByStep("egg").map((opt) => {
+                        const active = bowl.egg === opt.code;
+                        const cutout =
+                          opt.code === "egg_none"
+                            ? null
+                            : getCutoutPath(
+                                opt,
+                                "/images/lauk/cutout-telur-mata-sapi.png"
+                              );
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            draggable={opt.code !== "egg_none"}
+                            onDragStart={(e) =>
+                              attachBowlDrag(e, "egg", opt.code, opt.name)
+                            }
+                            onClick={() =>
+                              plateIngredient("egg", opt.code, opt.name)
+                            }
+                            className={`press-tactile flex items-center gap-2.5 rounded-[16px] border p-2.5 text-left ${
+                              active
+                                ? "border-[#9A4E31] bg-[#F7ECE6]"
+                                : "border-[#E3DED5] bg-[#FAF7F2]"
+                            }`}
+                          >
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white p-1">
+                              {cutout ? (
+                                <img
+                                  src={cutout}
+                                  alt={opt.name}
+                                  width={40}
+                                  height={40}
+                                  className="h-full w-full object-contain"
+                                />
+                              ) : (
+                                <CoffeeIngredientGlyph
+                                  code="syrup_none"
+                                  className="h-6 w-6"
+                                />
+                              )}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-xs font-semibold text-[#232A26]">
+                                {shortLabel(opt.name)}
+                              </span>
+                              <span className="font-mono-spec block text-[10px] text-[#9A4E31]">
+                                {opt.priceDelta > 0
+                                  ? `+${opt.priceDelta / 1000}rb`
+                                  : "Polos"}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 border-t border-[#F1EDE5] pt-3.5">
+                    <p className="text-xs font-semibold text-[#525E57]">
+                      Pelengkap Krenyes
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {bowlByStep("topping").map((opt) => {
+                        const active = bowl.toppings.includes(opt.code);
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => toggleBowlTopping(opt.code, opt.name)}
+                            aria-pressed={active}
+                            className={`press-tactile min-h-10 rounded-full border px-3.5 text-xs font-semibold ${
+                              active
+                                ? "border-[#356854] bg-[#EAF2EC] text-[#232A26]"
+                                : "border-[#E3DED5] bg-white text-[#525E57]"
+                            }`}
+                          >
+                            {opt.name} (+{opt.priceDelta / 1000}rb)
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            {/* Progressive Disclosure: Nixtio Arc Gauge + Nama Piring */}
             <details className="pastel-disclosure rounded-[20px] border border-[#E3DED5] bg-white">
-              <summary className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 sm:px-5">
-                <span className="text-sm font-semibold text-[#232A26]">
+              <summary className="flex min-h-13 items-center justify-between gap-2 px-4 py-3">
+                <span className="text-xs font-semibold text-[#232A26] sm:text-sm">
                   Karakter Rasa, Kalori &amp; Nama Piring
                 </span>
                 <span className="inline-flex items-center gap-2">
-                  <span className="font-mono-spec rounded-full bg-[#F7ECE6] px-3 py-1 text-xs font-medium text-[#9A4E31]">
+                  <span className="font-mono-spec rounded-full bg-[#F7ECE6] px-2.5 py-0.5 text-xs font-medium text-[#9A4E31]">
                     ~{bowlProfile.totalKcal} kkal
                   </span>
                   <ChevronIcon className="disclosure-chevron h-4 w-4 text-[#525E57] transition-transform duration-200" />
                 </span>
               </summary>
-              <div className="space-y-4 border-t border-[#F1EDE5] px-5 py-4">
+              <div className="space-y-4 border-t border-[#F1EDE5] px-4 py-4">
                 <PastelArcGauge
                   kcal={bowlProfile.totalKcal}
                   goalKcal={950}
@@ -2142,7 +2572,7 @@ export function TableHubClient({
                     { label: "Segar", value: bowlProfile.metrics.freshness, color: "#356854" },
                   ]}
                 />
-                <div className="flex flex-col gap-2.5 border-t border-[#F1EDE5] pt-3 sm:flex-row sm:items-end">
+                <div className="flex flex-col gap-2 border-t border-[#F1EDE5] pt-3 sm:flex-row sm:items-end">
                   <div className="flex-1">
                     <label
                       htmlFor="bowl-recipe-name"
@@ -2173,8 +2603,8 @@ export function TableHubClient({
               </div>
             </details>
 
-            {/* Bento Espresso Capsule CTA Bar */}
-            <div className="flex items-center justify-between gap-4 rounded-full bg-[#232A26] p-2 pl-6 text-white shadow-[0_12px_28px_rgba(35,42,38,0.14)]">
+            {/* Espresso Capsule CTA */}
+            <div className="flex items-center justify-between gap-3 rounded-full bg-[#232A26] p-2 pl-5 text-white shadow-[0_12px_28px_rgba(35,42,38,0.14)]">
               <div>
                 <p className="text-[11px] text-[#DFC8BC]">Total Piring Warung</p>
                 <p className="font-mono-spec text-lg font-medium text-white">
@@ -2194,7 +2624,7 @@ export function TableHubClient({
       ) : null}
 
       {/* ====================================================================
-          MODE 3: MENU SIAP SAJI (Nixtio Visual Category Chips + Airy Catalog)
+          MODE 3: MENU SIAP SAJI (Visual Category Chips + Airy 2-Col Catalog)
           ==================================================================== */}
       {!loading && !errorMsg && mode === "menu" ? (
         <section aria-label="Menu Siap Saji" className="mt-5 space-y-5">
@@ -2244,7 +2674,6 @@ export function TableHubClient({
             </div>
           ) : null}
 
-          {/* Visual Photo Category Pills + Search */}
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div
               role="tablist"
