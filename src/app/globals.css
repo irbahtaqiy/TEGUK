@@ -250,49 +250,140 @@ input[type="range"].teguk-slider::-moz-range-thumb {
     linear-gradient(180deg, #f6f8f4 0%, #faf6ef 48%, #f5efe6 100%);
 }
 
-/* Floating frosted pastel OS window (draggable desktop panel) */
+/* Floating retro-pastel Y2K OS window (WebByAnnie / Plooner signature) */
 .pastel-os-window {
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  background: rgba(255, 253, 248, 0.94);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border: 2px solid #232a26;
   box-shadow:
-    0 22px 48px rgba(35, 42, 38, 0.085),
-    0 2px 8px rgba(35, 42, 38, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+    5px 5px 0px #232a26,
+    0 18px 40px rgba(35, 42, 38, 0.14);
 }
 
-/* Glossy 3D puffed tactile buttons (WebByAnnie signature pill aesthetic, WCAG AA verified) */
+.y2k-dock {
+  background: rgba(255, 251, 243, 0.94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 2px solid #232a26;
+  box-shadow:
+    5px 5px 0px #232a26,
+    0 16px 36px rgba(35, 42, 38, 0.18);
+}
+
+/* Iconic WebByAnnie 3D inflated jelly/puffed bubble buttons (WCAG AA verified) */
+.btn-puffed-sage {
+  position: relative;
+  color: #ffffff;
+  background:
+    radial-gradient(ellipse 75% 42% at 50% 14%, rgba(188, 240, 218, 0.42) 0%, rgba(188, 240, 218, 0) 70%),
+    linear-gradient(180deg, #3a775f 0%, #2d624d 52%, #1d4736 100%);
+  border: 2px solid #1d4736;
+  box-shadow:
+    0 14px 28px rgba(29, 71, 54, 0.34),
+    0 4px 0px #173a2c,
+    inset 0 4px 6px rgba(230, 255, 244, 0.48),
+    inset 0 -6px 10px rgba(14, 38, 28, 0.46);
+  text-shadow: 0 1px 2px rgba(14, 38, 28, 0.45);
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 180ms ease;
+}
+
+.btn-puffed-sage:hover:not(:disabled) {
+  color: #ffffff;
+  transform: translateY(-2px) scale(1.025);
+  box-shadow:
+    0 18px 34px rgba(29, 71, 54, 0.4),
+    0 6px 0px #173a2c,
+    inset 0 4px 8px rgba(235, 255, 246, 0.56),
+    inset 0 -6px 10px rgba(14, 38, 28, 0.44);
+}
+
+.btn-puffed-sage:active:not(:disabled) {
+  transform: translateY(2px) scale(0.97);
+  box-shadow:
+    0 6px 14px rgba(29, 71, 54, 0.3),
+    0 1px 0px #173a2c,
+    inset 0 3px 5px rgba(230, 255, 244, 0.4),
+    inset 0 -4px 8px rgba(14, 38, 28, 0.45);
+}
+
+.btn-puffed-coral {
+  position: relative;
+  color: #ffffff;
+  background:
+    radial-gradient(ellipse 75% 42% at 50% 14%, rgba(255, 218, 204, 0.44) 0%, rgba(255, 218, 204, 0) 70%),
+    linear-gradient(180deg, #b0533c 0%, #98422d 52%, #762f1e 100%);
+  border: 2px solid #6b2919;
+  box-shadow:
+    0 14px 28px rgba(118, 47, 30, 0.34),
+    0 4px 0px #5e2214,
+    inset 0 4px 6px rgba(255, 232, 224, 0.48),
+    inset 0 -6px 10px rgba(74, 24, 13, 0.46);
+  text-shadow: 0 1px 2px rgba(74, 24, 13, 0.45);
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 180ms ease;
+}
+
+.btn-puffed-coral:hover:not(:disabled) {
+  color: #ffffff;
+  transform: translateY(-2px) scale(1.025);
+  box-shadow:
+    0 18px 34px rgba(118, 47, 30, 0.4),
+    0 6px 0px #5e2214,
+    inset 0 4px 8px rgba(255, 236, 228, 0.56),
+    inset 0 -6px 10px rgba(74, 24, 13, 0.44);
+}
+
+.btn-puffed-coral:active:not(:disabled) {
+  transform: translateY(2px) scale(0.97);
+  box-shadow:
+    0 6px 14px rgba(118, 47, 30, 0.3),
+    0 1px 0px #5e2214,
+    inset 0 3px 5px rgba(255, 232, 224, 0.4),
+    inset 0 -4px 8px rgba(74, 24, 13, 0.45);
+}
+
+/* Tactile retro-pastel sticker pill button */
+.btn-y2k-pill {
+  color: #232a26;
+  background: #fffcf5;
+  border: 1.5px solid #232a26;
+  box-shadow: 2.5px 2.5px 0px #232a26;
+  transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out), background-color 140ms ease;
+}
+
+.btn-y2k-pill:hover:not(:disabled) {
+  background: #fdf4dc;
+  transform: translate(-1px, -1px);
+  box-shadow: 3.5px 3.5px 0px #232a26;
+}
+
+.btn-y2k-pill:active:not(:disabled) {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 1px 1px 0px #232a26;
+}
+
+/* Glossy 3D puffed tactile buttons (WCAG AA verified) */
 .btn-glossy-sage {
   color: #ffffff;
   background: linear-gradient(180deg, #3c745e 0%, #356854 54%, #285242 100%);
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1.5px solid #232a26;
   box-shadow:
-    0 10px 24px rgba(53, 104, 84, 0.28),
-    0 2px 5px rgba(35, 42, 38, 0.12),
-    inset 0 2px 3px rgba(255, 255, 255, 0.34),
-    inset 0 -3px 5px rgba(21, 48, 37, 0.36);
+    2.5px 2.5px 0px #232a26,
+    inset 0 2px 3px rgba(255, 255, 255, 0.34);
 }
 
 .btn-glossy-sage:hover:not(:disabled) {
   color: #ffffff;
   background: linear-gradient(180deg, #437f67 0%, #386e59 54%, #2b5847 100%);
-  box-shadow:
-    0 12px 28px rgba(53, 104, 84, 0.34),
-    0 2px 6px rgba(35, 42, 38, 0.14),
-    inset 0 2px 4px rgba(255, 255, 255, 0.4),
-    inset 0 -3px 5px rgba(21, 48, 37, 0.34);
 }
 
 .btn-glossy-terracotta {
   color: #ffffff;
   background: linear-gradient(180deg, #a65537 0%, #9a4e31 54%, #7e3e26 100%);
-  border: 1px solid rgba(255, 255, 255, 0.34);
+  border: 1.5px solid #232a26;
   box-shadow:
-    0 10px 24px rgba(154, 78, 49, 0.28),
-    0 2px 5px rgba(68, 34, 21, 0.14),
-    inset 0 2px 3px rgba(255, 255, 255, 0.34),
-    inset 0 -3px 5px rgba(82, 36, 19, 0.36);
+    2.5px 2.5px 0px #232a26,
+    inset 0 2px 3px rgba(255, 255, 255, 0.34);
 }
 
 .btn-glossy-terracotta:hover:not(:disabled) {
@@ -302,22 +393,27 @@ input[type="range"].teguk-slider::-moz-range-thumb {
 
 .btn-glossy-pearl {
   color: #232a26;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(246, 241, 232, 0.94) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.96);
-  box-shadow:
-    0 6px 16px rgba(35, 42, 38, 0.075),
-    0 1px 2px rgba(35, 42, 38, 0.05),
-    inset 0 2px 3px rgba(255, 255, 255, 0.96),
-    inset 0 -2px 4px rgba(186, 178, 165, 0.28);
+  background: linear-gradient(180deg, #ffffff 0%, #f9f3e7 100%);
+  border: 1.5px solid #232a26;
+  box-shadow: 2.5px 2.5px 0px #232a26;
 }
 
 .btn-glossy-pearl:hover:not(:disabled) {
-  background: linear-gradient(180deg, #ffffff 0%, #f9f5ee 100%);
-  box-shadow:
-    0 8px 20px rgba(35, 42, 38, 0.1),
-    0 1px 3px rgba(35, 42, 38, 0.06),
-    inset 0 2px 3px rgba(255, 255, 255, 1),
-    inset 0 -2px 4px rgba(186, 178, 165, 0.22);
+  background: #fdf6e6;
+}
+
+@keyframes floatGentle {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(0.6deg);
+  }
+}
+
+.animate-float-gentle {
+  animation: floatGentle 5.5s ease-in-out infinite;
 }
 
 @keyframes cloudDrift {

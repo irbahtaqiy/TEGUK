@@ -34,6 +34,8 @@ import {
 } from "@/components/icons/KalaIcons";
 import { ModalDialog } from "@/components/ui/ModalDialog";
 import { PastelOSWindow } from "@/components/ui/PastelOSWindow";
+import { DreamySkyBackdrop } from "@/components/world/DreamySkyBackdrop";
+import { AnnieEntrancePortal } from "@/components/world/AnnieEntrancePortal";
 
 const CoffeeGlass3D = dynamic(
   () =>
@@ -290,6 +292,11 @@ export function TableHubClient({
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [flyingOrbs, setFlyingOrbs] = useState<FlyOrb[]>([]);
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
+  const [isDesktop, setIsDesktop] = useState(false);
+  const [showPortal, setShowPortal] = useState(Boolean(showEditorialIntro));
+  const [frontWindow, setFrontWindow] = useState<"left" | "right">("right");
+  const [showLeftWindow, setShowLeftWindow] = useState(true);
+  const [showRightWindow, setShowRightWindow] = useState(true);
   const reduceMotionRef = useRef(false);
 
   useEffect(() => {
@@ -297,6 +304,11 @@ export function TableHubClient({
     reduceMotionRef.current = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
   }, []);
 
   function handleCanvasPointerMove(e: React.PointerEvent<HTMLDivElement>) {
@@ -1581,32 +1593,30 @@ export function TableHubClient({
       onPointerMove={handleCanvasPointerMove}
       className="relative mx-auto max-w-[1380px] px-3 pt-2.5 sm:px-6 lg:px-6 lg:pt-3.5"
     >
-      {/* Dreamy Soft Atmospheric Pastel Orbs (Desktop Spatial Depth) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 hidden overflow-hidden lg:block"
-      >
-        <div
-          className="animate-cloud-drift absolute -left-24 top-20 h-[420px] w-[420px] rounded-full blur-3xl transition-transform duration-500"
-          style={{
-            background:
-              mode === "piring"
-                ? "radial-gradient(circle, rgba(246, 217, 198, 0.58) 0%, rgba(246, 217, 198, 0) 70%)"
-                : "radial-gradient(circle, rgba(203, 232, 214, 0.58) 0%, rgba(203, 232, 214, 0) 70%)",
-            transform: `translate3d(${parallax.x * -0.45}px, ${parallax.y * -0.45}px, 0)`,
-          }}
+      {/* Real-Time Animated Dreamy Pastel Clouds + Sunlit Wooden Cafe Counter (Desktop Only) */}
+      {isDesktop ? (
+        <DreamySkyBackdrop
+          mood={mode}
+          parallaxX={parallax.x}
+          parallaxY={parallax.y}
+          showCounter={mode !== "menu"}
         />
-        <div
-          className="animate-cloud-drift absolute -right-20 top-16 h-[460px] w-[460px] rounded-full blur-3xl transition-transform duration-500"
-          style={{
-            background:
-              mode === "piring"
-                ? "radial-gradient(circle, rgba(235, 224, 200, 0.52) 0%, rgba(235, 224, 200, 0) 70%)"
-                : "radial-gradient(circle, rgba(244, 220, 205, 0.54) 0%, rgba(244, 220, 205, 0) 70%)",
-            transform: `translate3d(${parallax.x * 0.55}px, ${parallax.y * 0.4}px, 0)`,
-          }}
-        />
-      </div>
+      ) : null}
+
+      {/* Full-Screen WebByAnnie-Inspired Interactive Cloud Entrance Portal (Desktop Only) */}
+      <AnimatePresence>
+        {isDesktop && showPortal ? (
+          <AnnieEntrancePortal
+            tableName={tableCode === "M-01" ? "Meja 01" : tableCode}
+            onEnter={(targetMode) => {
+              if (targetMode) setMode(targetMode);
+              setShowLeftWindow(true);
+              setShowRightWindow(true);
+              setShowPortal(false);
+            }}
+          />
+        ) : null}
+      </AnimatePresence>
 
       {/* Parabolic Fly-to-Cart Micro-Interaction */}
       <AnimatePresence>
@@ -1657,47 +1667,51 @@ export function TableHubClient({
         </div>
       ) : null}
 
-      {/* Editorial World Headline + Glossy 3D Mode Switcher Dock */}
+      {/* Editorial World Headline + Retro-Pastel Y2K Mode Switcher */}
       <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
         <div className={mode === "menu" ? "block" : "hidden md:block"}>
-          <h1 className="font-display text-[clamp(1.45rem,2.3vw,2.15rem)] font-medium leading-[1.06] text-[#232A26]">
+          <h1 className="font-display text-[clamp(1.45rem,2.3vw,2.15rem)] font-semibold leading-[1.06] text-[#232A26]">
             {showEditorialIntro ? (
               <>
                 Mulai dari{" "}
-                <span className="font-editorial text-[1.16em] italic text-[#356854]">
+                <span className="font-editorial text-[1.18em] italic text-[#232A26] underline decoration-[#FBE8A6] decoration-[5px] underline-offset-4">
                   gelas &amp; piring kosong.
                 </span>
               </>
             ) : (
               <>
                 Racik kopi,{" "}
-                <span className="font-editorial text-[1.16em] italic text-[#9A4E31]">
+                <span className="font-editorial text-[1.18em] italic text-[#232A26] underline decoration-[#F9CBB8] decoration-[5px] underline-offset-4">
                   tata piring,
                 </span>{" "}
                 atau pilih menu.
               </>
             )}
           </h1>
-          <p className="mt-0.5 text-xs text-[#525E57] sm:text-sm">
-            Tuang lapisan 3D sesukamu, geser jendela bahan di layar, atau pesan dari 28 menu siap saji.
+          <p className="mt-1 inline-block rounded-full bg-[#FFFCF5]/80 px-3 py-0.5 text-xs font-medium text-[#232A26] backdrop-blur-xs lg:border lg:border-[#232A26]/20">
+            Geser atau lipat jendela OS di layar, tuang lapisan 3D, atau pesan dari 28 menu.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <div
             role="tablist"
             aria-label="Mode pemesanan TEGUK"
-            className="inline-grid flex-1 grid-cols-3 rounded-full border border-white/90 bg-white/75 p-1 shadow-[0_8px_24px_rgba(35,42,38,0.06)] backdrop-blur-xl sm:flex-none"
+            className="inline-grid flex-1 grid-cols-3 rounded-full border-2 border-[#232A26] bg-[#FFFCF5]/95 p-1 shadow-[3px_3px_0_#232A26] sm:flex-none"
           >
             <button
               type="button"
               role="tab"
               aria-selected={mode === "kopi"}
-              onClick={() => setMode("kopi")}
-              className={`press-tactile inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold sm:px-4 sm:text-sm ${
+              onClick={() => {
+                setMode("kopi");
+                setShowLeftWindow(true);
+                setShowRightWindow(true);
+              }}
+              className={`press-tactile inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-bold sm:px-4 sm:text-sm ${
                 mode === "kopi"
-                  ? "btn-glossy-sage text-white"
-                  : "text-[#525E57] hover:text-[#232A26]"
+                  ? "bg-[#356854] text-white"
+                  : "text-[#232A26] hover:bg-[#EAF2EC]"
               }`}
             >
               <CoffeeCupIcon className="h-4 w-4 shrink-0" />
@@ -1709,11 +1723,15 @@ export function TableHubClient({
               type="button"
               role="tab"
               aria-selected={mode === "piring"}
-              onClick={() => setMode("piring")}
-              className={`press-tactile inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold sm:px-4 sm:text-sm ${
+              onClick={() => {
+                setMode("piring");
+                setShowLeftWindow(true);
+                setShowRightWindow(true);
+              }}
+              className={`press-tactile inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-bold sm:px-4 sm:text-sm ${
                 mode === "piring"
-                  ? "btn-glossy-terracotta text-white"
-                  : "text-[#525E57] hover:text-[#232A26]"
+                  ? "bg-[#9A4E31] text-white"
+                  : "text-[#232A26] hover:bg-[#F7ECE6]"
               }`}
             >
               <BowlIcon className="h-4 w-4 shrink-0" />
@@ -1726,10 +1744,10 @@ export function TableHubClient({
               role="tab"
               aria-selected={mode === "menu"}
               onClick={() => setMode("menu")}
-              className={`press-tactile inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold sm:px-4 sm:text-sm ${
+              className={`press-tactile inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-bold sm:px-4 sm:text-sm ${
                 mode === "menu"
-                  ? "bg-[#232A26] text-white shadow-[0_8px_20px_rgba(35,42,38,0.22)]"
-                  : "text-[#525E57] hover:text-[#232A26]"
+                  ? "bg-[#232A26] text-white"
+                  : "text-[#232A26] hover:bg-[#FBE8A6]"
               }`}
             >
               <span>Menu ({items.length || 28})</span>
@@ -1742,7 +1760,7 @@ export function TableHubClient({
             aria-pressed={soundOn}
             aria-label={soundOn ? "Matikan efek suara interaksi" : "Aktifkan efek suara interaksi"}
             title={soundOn ? "Efek suara aktif" : "Efek suara senyap"}
-            className={`btn-glossy-pearl press-tactile hidden h-11 w-11 shrink-0 items-center justify-center rounded-full sm:inline-flex ${
+            className={`btn-y2k-pill hidden h-11 w-11 shrink-0 items-center justify-center rounded-full sm:inline-flex ${
               soundOn ? "text-[#356854]" : "text-[#525E57]"
             }`}
           >
@@ -1802,12 +1820,15 @@ export function TableHubClient({
           aria-label="Racik Kopi"
           className="mt-2.5 grid grid-cols-1 items-start gap-3.5 md:mt-4 md:grid-cols-12 md:gap-5 lg:mt-4 lg:items-center lg:gap-5"
         >
-          {/* ZONE 1 (Desktop Left Floating Pastel OS Window): MEJA BARISTA */}
-          <div className="order-3 min-w-0 md:col-span-12 lg:order-1 lg:col-span-3">
+          {/* ZONE 1 (Desktop Left Floating Retro-Pastel OS Window): MEJA BARISTA */}
+          <div className={`order-3 min-w-0 md:col-span-12 lg:order-1 lg:col-span-3 ${showLeftWindow ? "" : "lg:invisible lg:pointer-events-none"}`}>
             <PastelOSWindow
-              title="MEJA BARISTA"
+              title="MEJA BARISTA.APP"
               badge={isHot ? "PANAS" : "DINGIN"}
-              tone="sage"
+              tone="butter"
+              zIndex={frontWindow === "left" ? 24 : 14}
+              onFocus={() => setFrontWindow("left")}
+              onClose={() => setShowLeftWindow(false)}
               bodyClassName="space-y-3.5 p-3.5"
             >
               {/* Photo Preset Quick Recipes */}
@@ -2241,23 +2262,23 @@ export function TableHubClient({
                 </button>
               </div>
 
-              {/* Iconic Desktop Centered Glossy 3D Puffed CTA Capsule (Right Below Floating Glass!) */}
-              <div className="pastel-os-window relative z-10 mx-auto mt-3.5 hidden max-w-[440px] items-center justify-between gap-3 rounded-full p-2 pl-5 lg:flex">
+              {/* Iconic WebByAnnie Desktop Centered 3D Puffed Bubble CTA (Sits Right on the Cafe Counter!) */}
+              <div className="y2k-dock relative z-10 mx-auto mt-3.5 hidden max-w-[460px] items-center justify-between gap-3 rounded-full p-2 pl-5 lg:flex">
                 <div>
-                  <p className="text-[11px] font-medium text-[#525E57]">
+                  <p className="text-[11px] font-bold text-[#45524B]">
                     {coffee.customName?.trim() || "Total Racikan Kopi"}
                   </p>
-                  <p className="font-mono-spec text-lg font-semibold text-[#232A26]">
+                  <p className="font-mono-spec text-lg font-bold text-[#232A26]">
                     {formatRupiah(coffeePrice)}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleAddCoffeeToCart}
-                  className={`press-tactile min-h-12 rounded-full px-6 text-sm font-semibold ${
+                  className={`min-h-12 rounded-full px-6 text-sm font-bold ${
                     coffee.bean
-                      ? "btn-glossy-sage text-white"
-                      : "btn-glossy-pearl text-[#232A26]"
+                      ? "btn-puffed-sage"
+                      : "btn-y2k-pill"
                   }`}
                 >
                   {coffee.bean ? "Masukkan Keranjang" : "Pilih Biji Kopi Dulu"}
@@ -2266,8 +2287,8 @@ export function TableHubClient({
             </aside>
           </div>
 
-          {/* ZONE 3 (Desktop Right Floating Pastel OS Window): LEMARI BAHAN */}
-          <div className="order-2 min-w-0 space-y-3 md:col-span-6 md:space-y-3.5 lg:order-3 lg:col-span-4">
+          {/* ZONE 3 (Desktop Right Floating Retro-Pastel OS Window): LEMARI BAHAN */}
+          <div className={`order-2 min-w-0 space-y-3 md:col-span-6 md:space-y-3.5 lg:order-3 lg:col-span-4 ${showRightWindow ? "" : "lg:invisible lg:pointer-events-none"}`}>
             {/* Mobile-only Active Layer Chips */}
             {activeCoffeeStack.length > 0 ? (
               <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:hidden">
@@ -2298,16 +2319,19 @@ export function TableHubClient({
             {coffeeConstraint ? (
               <p
                 role="status"
-                className="rounded-[14px] bg-[#F7ECE6] px-4 py-2 text-xs font-medium text-[#5B4A42]"
+                className="rounded-[14px] border-[1.5px] border-[#232A26] bg-[#F9CBB8] px-4 py-2 text-xs font-semibold text-[#232A26]"
               >
                 {coffeeConstraint}
               </p>
             ) : null}
 
             <PastelOSWindow
-              title="LEMARI BAHAN"
+              title="LEMARI BAHAN.APP"
               badge={isLargeCup ? "350 ML" : "250 ML"}
-              tone="cream"
+              tone="mint"
+              zIndex={frontWindow === "right" ? 24 : 14}
+              onFocus={() => setFrontWindow("right")}
+              onClose={() => setShowRightWindow(false)}
               bodyClassName="p-4 sm:p-4"
             >
               {/* Top Row: Temp & Size Toggles */}
@@ -2818,12 +2842,15 @@ export function TableHubClient({
           aria-label="Racik Piring Warung"
           className="mt-2.5 grid grid-cols-1 items-start gap-3.5 md:mt-4 md:grid-cols-12 md:gap-5 lg:mt-4 lg:items-center lg:gap-5"
         >
-          {/* ZONE 1 (Desktop Left Floating Pastel OS Window): MEJA DAPUR */}
-          <div className="order-3 min-w-0 md:col-span-12 lg:order-1 lg:col-span-3">
+          {/* ZONE 1 (Desktop Left Floating Retro-Pastel OS Window): MEJA DAPUR */}
+          <div className={`order-3 min-w-0 md:col-span-12 lg:order-1 lg:col-span-3 ${showLeftWindow ? "" : "lg:invisible lg:pointer-events-none"}`}>
             <PastelOSWindow
-              title="MEJA DAPUR"
+              title="MEJA DAPUR.APP"
               badge={bowl.portionSize === "JUMBO" ? "JUMBO" : "REGULER"}
-              tone="peach"
+              tone="butter"
+              zIndex={frontWindow === "left" ? 24 : 14}
+              onFocus={() => setFrontWindow("left")}
+              onClose={() => setShowLeftWindow(false)}
               bodyClassName="space-y-3.5 p-3.5"
             >
               {/* Photo Preset Quick Warung Plates */}
@@ -3129,23 +3156,23 @@ export function TableHubClient({
                 </button>
               </div>
 
-              {/* Iconic Desktop Centered Glossy 3D Terracotta CTA Capsule (Right Below Floating Plate!) */}
-              <div className="pastel-os-window relative z-10 mx-auto mt-3.5 hidden max-w-[440px] items-center justify-between gap-3 rounded-full p-2 pl-5 lg:flex">
+              {/* Iconic WebByAnnie Desktop Centered 3D Puffed Coral Bubble CTA */}
+              <div className="y2k-dock relative z-10 mx-auto mt-3.5 hidden max-w-[460px] items-center justify-between gap-3 rounded-full p-2 pl-5 lg:flex">
                 <div>
-                  <p className="text-[11px] font-medium text-[#5B4A42]">
+                  <p className="text-[11px] font-bold text-[#5B4A42]">
                     {bowl.customName?.trim() || "Total Piring Warung"}
                   </p>
-                  <p className="font-mono-spec text-lg font-semibold text-[#232A26]">
+                  <p className="font-mono-spec text-lg font-bold text-[#232A26]">
                     {formatRupiah(bowlPrice)}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleAddBowlToCart}
-                  className={`press-tactile min-h-12 rounded-full px-6 text-sm font-semibold ${
+                  className={`min-h-12 rounded-full px-6 text-sm font-bold ${
                     bowl.base && bowl.protein
-                      ? "btn-glossy-terracotta text-white"
-                      : "btn-glossy-pearl text-[#232A26]"
+                      ? "btn-puffed-coral"
+                      : "btn-y2k-pill"
                   }`}
                 >
                   {bowl.base && bowl.protein
@@ -3158,8 +3185,8 @@ export function TableHubClient({
             </aside>
           </div>
 
-          {/* ZONE 3 (Desktop Right Floating Pastel OS Window): ETALASE LAUK */}
-          <div className="order-2 min-w-0 space-y-3 md:col-span-6 md:space-y-3.5 lg:order-3 lg:col-span-4">
+          {/* ZONE 3 (Desktop Right Floating Retro-Pastel OS Window): ETALASE LAUK */}
+          <div className={`order-2 min-w-0 space-y-3 md:col-span-6 md:space-y-3.5 lg:order-3 lg:col-span-4 ${showRightWindow ? "" : "lg:invisible lg:pointer-events-none"}`}>
             {/* Mobile-only Active Plate Chips */}
             {activeBowlStack.length > 0 ? (
               <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:hidden">
@@ -3194,9 +3221,12 @@ export function TableHubClient({
             ) : null}
 
             <PastelOSWindow
-              title="ETALASE LAUK"
+              title="ETALASE LAUK.APP"
               badge="TARIK / KETUK"
               tone="peach"
+              zIndex={frontWindow === "right" ? 24 : 14}
+              onFocus={() => setFrontWindow("right")}
+              onClose={() => setShowRightWindow(false)}
               bodyClassName="p-4 sm:p-4"
             >
               <div
@@ -3630,9 +3660,9 @@ export function TableHubClient({
         <section aria-label="Menu Siap Saji" className="mt-5 space-y-5">
           {savedRecipes.length > 0 ? (
             <PastelOSWindow
-              title="KARTU RESEP TERSIMPAN"
+              title="KARTU RESEP.APP"
               badge={`${savedRecipes.length} RESEP`}
-              tone="cream"
+              tone="butter"
               bodyClassName="p-3.5"
             >
               <div className="flex gap-3 overflow-x-auto pb-1">
@@ -3678,9 +3708,9 @@ export function TableHubClient({
 
           {/* Interactive Mood & Craving Discovery Window + Glossy Random Pairing Concierge */}
           <PastelOSWindow
-            title="PANDUAN SELERA TEGUK"
+            title="PANDUAN SELERA.APP"
             badge={`${filteredItems.length} MENU`}
-            tone="sage"
+            tone="lavender"
             bodyClassName="p-3.5 sm:p-4"
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -4157,6 +4187,103 @@ export function TableHubClient({
           </div>
         ) : null}
       </ModalDialog>
+
+      {/* Playful Floating Bottom Retro-Pastel Desktop OS Dock (Desktop Only, Sits on Cafe Counter!) */}
+      {!showPortal ? (
+        <nav
+          aria-label="Dock Cepat TEGUK OS"
+          className={`y2k-dock fixed left-1/2 z-30 hidden -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-2 lg:flex ${
+            cartItems.length > 0 ? "bottom-20" : "bottom-4"
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setMode("kopi");
+              setShowLeftWindow(true);
+              setShowRightWindow(true);
+            }}
+            className={`btn-y2k-pill inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold ${
+              mode === "kopi" ? "!bg-[#C7E8D2]" : ""
+            }`}
+          >
+            <CoffeeCupIcon className="h-3.5 w-3.5" />
+            <span>Bar Kopi</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMode("piring");
+              setShowLeftWindow(true);
+              setShowRightWindow(true);
+            }}
+            className={`btn-y2k-pill inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold ${
+              mode === "piring" ? "!bg-[#F9CBB8]" : ""
+            }`}
+          >
+            <BowlIcon className="h-3.5 w-3.5" />
+            <span>Dapur Warung</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMode("menu")}
+            className={`btn-y2k-pill inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold ${
+              mode === "menu" ? "!bg-[#E4D7F5]" : ""
+            }`}
+          >
+            <span>Buku Menu</span>
+          </button>
+
+          {mode !== "menu" ? (
+            <>
+              <span aria-hidden="true" className="mx-1 h-5 w-[1.5px] bg-[#232A26]/25" />
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLeftWindow((v) => !v);
+                  setFrontWindow("left");
+                }}
+                aria-pressed={showLeftWindow}
+                className={`btn-y2k-pill min-h-9 rounded-full px-3 text-xs font-bold ${
+                  showLeftWindow ? "!bg-[#FBE8A6]" : "opacity-75"
+                }`}
+              >
+                {mode === "kopi" ? "Resep" : "Paket"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowRightWindow((v) => !v);
+                  setFrontWindow("right");
+                }}
+                aria-pressed={showRightWindow}
+                className={`btn-y2k-pill min-h-9 rounded-full px-3 text-xs font-bold ${
+                  showRightWindow ? "!bg-[#CBE0F7]" : "opacity-75"
+                }`}
+              >
+                {mode === "kopi" ? "Bahan" : "Etalase"}
+              </button>
+            </>
+          ) : null}
+
+          {showEditorialIntro ? (
+            <>
+              <span aria-hidden="true" className="mx-1 h-5 w-[1.5px] bg-[#232A26]/25" />
+              <button
+                type="button"
+                onClick={() => setShowPortal(true)}
+                className="btn-y2k-pill min-h-9 rounded-full px-3 text-xs font-bold"
+              >
+                Pintu Depan
+              </button>
+            </>
+          ) : null}
+        </nav>
+      ) : null}
     </div>
   );
 }

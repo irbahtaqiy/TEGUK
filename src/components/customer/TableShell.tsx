@@ -109,15 +109,15 @@ function TableShellInner({
   }
 
   return (
-    <div className="teguk-dream-canvas flex min-h-dvh flex-col text-[#232A26]">
-      <header className="sticky top-0 z-30 px-3 pt-2 lg:px-6 lg:pt-3.5">
-        <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-3 rounded-full border border-white/85 bg-white/75 px-3.5 py-2 shadow-[0_10px_32px_rgba(35,42,38,0.07)] backdrop-blur-xl lg:px-5 lg:py-2.5">
-          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3.5">
+    <div className="relative flex min-h-dvh flex-col bg-[#FAF6EF] text-[#232A26] lg:bg-transparent">
+      <header className="sticky top-0 z-30 border-b-2 border-[#232A26] bg-[#FFFCF5]/94 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-3 px-3.5 py-2 lg:px-6 lg:py-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <Link href={menuHref} className="shrink-0" aria-label="Beranda meja TEGUK">
               <KalaLogo compact />
             </Link>
-            <span className="inline-flex min-h-10 min-w-0 items-center gap-1.5 rounded-full border border-white/90 bg-[#EAF2EC]/90 px-3 text-xs font-semibold text-[#232A26] sm:px-3.5">
-              <QrCodeIcon className="h-3.5 w-3.5 shrink-0 text-[#356854]" />
+            <span className="inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-full border-[1.5px] border-[#232A26] bg-[#C7E8D2] px-3 text-xs font-bold text-[#232A26] shadow-[2px_2px_0_#232A26] sm:px-3.5">
+              <QrCodeIcon className="h-3.5 w-3.5 shrink-0 text-[#232A26]" />
               <span className="truncate">
                 {table.name}
                 <span className="hidden sm:inline"> · {table.area}</span>
@@ -130,7 +130,7 @@ function TableShellInner({
               type="button"
               onClick={() => setServiceOpen(true)}
               aria-label="Panggil pelayan ke meja"
-              className="btn-glossy-pearl press-tactile inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-[#232A26]"
+              className="btn-y2k-pill inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold text-[#232A26]"
             >
               <BellServiceIcon className="h-4 w-4 text-[#356854]" />
               <span className="hidden sm:inline">Pelayan</span>
@@ -141,11 +141,11 @@ function TableShellInner({
                 type="button"
                 onClick={() => setCartOpen(true)}
                 aria-label={`Buka keranjang berisi ${itemCount} item`}
-                className="btn-glossy-sage press-tactile inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-xs font-semibold text-white"
+                className="btn-glossy-sage press-tactile inline-flex min-h-9 items-center gap-2 rounded-full px-4 text-xs font-bold text-white"
               >
                 <CartBagIcon className="h-4 w-4" />
                 <span className="hidden sm:inline">Keranjang</span>
-                <span className="font-mono-spec rounded-full bg-white/20 px-2 py-0.5 text-[11px]">
+                <span className="font-mono-spec rounded-full bg-white/25 px-2 py-0.5 text-[11px]">
                   {itemCount}
                 </span>
               </button>
@@ -154,7 +154,7 @@ function TableShellInner({
         </div>
       </header>
 
-      <main className={itemCount > 0 && !isTrackerPage ? "flex-1 pb-28" : "flex-1 pb-12"}>
+      <main className={itemCount > 0 && !isTrackerPage ? "flex-1 pb-28 lg:pb-28" : "flex-1 pb-12 lg:pb-24"}>
         {children}
       </main>
 
