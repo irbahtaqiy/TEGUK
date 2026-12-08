@@ -48,10 +48,10 @@ function HomeHubInner({
       : tables.filter((t) => t.area === selectedArea);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#FAF7F2] text-[#232A26]">
-      {/* Minimalist Pastel Hub Header */}
-      <header className="sticky top-0 z-30 border-b border-[#E3DED5] bg-[#FAF7F2]/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-3 px-4 py-2 lg:px-8 lg:py-3">
+    <div className="teguk-dream-canvas flex min-h-dvh flex-col text-[#232A26]">
+      {/* Floating Glass Pill Header (Desktop World Dock) */}
+      <header className="sticky top-0 z-30 px-3 pt-2 lg:px-6 lg:pt-3.5">
+        <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-3 rounded-full border border-white/85 bg-white/75 px-3.5 py-2 shadow-[0_10px_32px_rgba(35,42,38,0.07)] backdrop-blur-xl lg:px-5 lg:py-2.5">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3.5">
             <Link href="/" className="shrink-0" aria-label="Beranda TEGUK">
               <KalaLogo compact />
@@ -61,7 +61,7 @@ function HomeHubInner({
               type="button"
               onClick={() => setTableModalOpen(true)}
               aria-label="Ganti nomor meja aktif"
-              className="press-tactile inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-full border border-[#DCE6DF] bg-[#EAF2EC] px-3 text-xs font-semibold text-[#232A26] hover:bg-[#DCEBE0] sm:px-3.5"
+              className="btn-glossy-pearl press-tactile inline-flex min-h-10 min-w-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-[#232A26] sm:px-3.5"
             >
               <QrCodeIcon className="h-3.5 w-3.5 shrink-0 text-[#356854]" />
               <span className="truncate">
@@ -76,7 +76,7 @@ function HomeHubInner({
               type="button"
               onClick={() => setServiceOpen(true)}
               aria-label="Panggil pelayan ke meja"
-              className="press-tactile inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#E3DED5] bg-white px-3 text-xs font-semibold text-[#232A26] hover:bg-[#F3EDE2]"
+              className="btn-glossy-pearl press-tactile inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-[#232A26]"
             >
               <BellServiceIcon className="h-4 w-4 text-[#356854]" />
               <span className="hidden sm:inline">Pelayan</span>
@@ -86,10 +86,13 @@ function HomeHubInner({
               type="button"
               onClick={() => setCartOpen(true)}
               aria-label={`Buka keranjang berisi ${itemCount} item`}
-              className="press-tactile inline-flex min-h-11 items-center gap-2 rounded-full bg-[#356854] px-3.5 text-xs font-semibold text-white hover:bg-[#295242]"
+              className="btn-glossy-sage press-tactile inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-xs font-semibold text-white"
             >
               <CartBagIcon className="h-4 w-4" />
-              <span className="font-mono-spec">{itemCount}</span>
+              <span className="hidden sm:inline">Keranjang</span>
+              <span className="font-mono-spec rounded-full bg-white/20 px-2 py-0.5 text-[11px]">
+                {itemCount}
+              </span>
             </button>
           </div>
         </div>
@@ -105,8 +108,8 @@ function HomeHubInner({
       </main>
 
       {/* Calm Minimalist 1-Line Footer */}
-      <footer className="border-t border-[#E3DED5] bg-[#F3EDE2] py-5">
-        <div className="mx-auto flex max-w-[1160px] flex-col items-start justify-between gap-2 px-4 text-xs text-[#525E57] sm:flex-row sm:items-center sm:px-8">
+      <footer className="border-t border-white/70 bg-white/45 py-4 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1380px] flex-col items-start justify-between gap-2 px-4 text-xs text-[#525E57] sm:flex-row sm:items-center sm:px-8">
           <p>
             TEGUK Kopi &amp; Warung · Pajajaran Indah, Bogor · Buka 07.00 -
             23.00 WIB

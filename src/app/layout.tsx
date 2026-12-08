@@ -1,5 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, DM_Mono, Figtree } from "next/font/google";
+import {
+  Bricolage_Grotesque,
+  DM_Mono,
+  Figtree,
+  Instrument_Serif,
+} from "next/font/google";
 import { MotionRoot } from "@/components/ui/MotionRoot";
 import "./globals.css";
 
@@ -7,6 +12,14 @@ const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
   variable: "--font-display",
   weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  variable: "--font-editorial",
+  weight: "400",
+  style: ["normal", "italic"],
   display: "swap",
 });
 
@@ -45,7 +58,7 @@ export default function RootLayout({
     <html
       lang="id"
       data-type="place"
-      className={`${bricolage.variable} ${figtree.variable} ${dmMono.variable}`}
+      className={`${bricolage.variable} ${instrumentSerif.variable} ${figtree.variable} ${dmMono.variable}`}
     >
       <body className="min-h-dvh bg-[#FAF7F2] text-[#232A26] antialiased selection:bg-[#356854] selection:text-white">
         <MotionRoot>{children}</MotionRoot>

@@ -173,7 +173,7 @@ export function BowlCanvas({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className="relative flex w-full max-w-[230px] items-center justify-center px-2 py-1 md:max-w-[300px] md:py-3 lg:max-w-[390px] lg:px-3 lg:py-4"
+        className="relative flex w-full max-w-[230px] items-center justify-center px-2 py-1 md:max-w-[300px] md:py-3 lg:max-w-[430px] lg:px-3 lg:py-4"
         role="img"
         aria-label={
           isPlateEmpty
@@ -206,7 +206,7 @@ export function BowlCanvas({
 
         {/* Sculptural Ceramic Stoneware Plate */}
         <div
-          className={`relative flex aspect-square w-[172px] items-center justify-center rounded-full transition-shadow duration-300 md:w-[258px] lg:w-[348px] ${
+          className={`relative flex aspect-square w-[172px] items-center justify-center rounded-full transition-shadow duration-300 md:w-[258px] lg:w-[385px] ${
             dragOver
               ? "ring-4 ring-[#9A4E31]/35"
               : base && protein

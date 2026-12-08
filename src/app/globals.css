@@ -77,6 +77,11 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .font-editorial {
+    font-family: var(--font-editorial), Georgia, serif;
+    letter-spacing: -0.02em;
+  }
+
   a[href],
   button:not(:disabled),
   summary,
@@ -112,7 +117,7 @@
 /* Tactile pointer-down feedback */
 .press-tactile {
   transition: transform 150ms var(--ease-out), background-color 180ms ease,
-    border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+    border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .press-tactile:active:not(:disabled) {
@@ -232,6 +237,103 @@ input[type="range"].teguk-slider::-moz-range-thumb {
   border-top: 1px solid rgba(227, 222, 213, 0.9);
 }
 
+/* Dreamy atmospheric sunlit pastel desktop world (WebByAnnie-inspired) */
+.teguk-dream-canvas {
+  position: relative;
+  background-color: #faf6ef;
+  background-image:
+    radial-gradient(ellipse 68% 54% at 14% 12%, rgba(213, 234, 221, 0.78) 0%, rgba(213, 234, 221, 0) 64%),
+    radial-gradient(ellipse 64% 52% at 88% 14%, rgba(246, 224, 210, 0.76) 0%, rgba(246, 224, 210, 0) 64%),
+    radial-gradient(ellipse 56% 50% at 50% 48%, rgba(255, 253, 248, 0.92) 0%, rgba(255, 253, 248, 0) 70%),
+    radial-gradient(ellipse 60% 48% at 84% 88%, rgba(218, 235, 236, 0.62) 0%, rgba(218, 235, 236, 0) 66%),
+    radial-gradient(ellipse 55% 46% at 12% 86%, rgba(243, 231, 214, 0.66) 0%, rgba(243, 231, 214, 0) 66%),
+    linear-gradient(180deg, #f6f8f4 0%, #faf6ef 48%, #f5efe6 100%);
+}
+
+/* Floating frosted pastel OS window (draggable desktop panel) */
+.pastel-os-window {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 22px 48px rgba(35, 42, 38, 0.085),
+    0 2px 8px rgba(35, 42, 38, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+/* Glossy 3D puffed tactile buttons (WebByAnnie signature pill aesthetic, WCAG AA verified) */
+.btn-glossy-sage {
+  color: #ffffff;
+  background: linear-gradient(180deg, #3c745e 0%, #356854 54%, #285242 100%);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow:
+    0 10px 24px rgba(53, 104, 84, 0.28),
+    0 2px 5px rgba(35, 42, 38, 0.12),
+    inset 0 2px 3px rgba(255, 255, 255, 0.34),
+    inset 0 -3px 5px rgba(21, 48, 37, 0.36);
+}
+
+.btn-glossy-sage:hover:not(:disabled) {
+  color: #ffffff;
+  background: linear-gradient(180deg, #437f67 0%, #386e59 54%, #2b5847 100%);
+  box-shadow:
+    0 12px 28px rgba(53, 104, 84, 0.34),
+    0 2px 6px rgba(35, 42, 38, 0.14),
+    inset 0 2px 4px rgba(255, 255, 255, 0.4),
+    inset 0 -3px 5px rgba(21, 48, 37, 0.34);
+}
+
+.btn-glossy-terracotta {
+  color: #ffffff;
+  background: linear-gradient(180deg, #a65537 0%, #9a4e31 54%, #7e3e26 100%);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow:
+    0 10px 24px rgba(154, 78, 49, 0.28),
+    0 2px 5px rgba(68, 34, 21, 0.14),
+    inset 0 2px 3px rgba(255, 255, 255, 0.34),
+    inset 0 -3px 5px rgba(82, 36, 19, 0.36);
+}
+
+.btn-glossy-terracotta:hover:not(:disabled) {
+  color: #ffffff;
+  background: linear-gradient(180deg, #b05c3c 0%, #a25234 54%, #87432a 100%);
+}
+
+.btn-glossy-pearl {
+  color: #232a26;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(246, 241, 232, 0.94) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 6px 16px rgba(35, 42, 38, 0.075),
+    0 1px 2px rgba(35, 42, 38, 0.05),
+    inset 0 2px 3px rgba(255, 255, 255, 0.96),
+    inset 0 -2px 4px rgba(186, 178, 165, 0.28);
+}
+
+.btn-glossy-pearl:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ffffff 0%, #f9f5ee 100%);
+  box-shadow:
+    0 8px 20px rgba(35, 42, 38, 0.1),
+    0 1px 3px rgba(35, 42, 38, 0.06),
+    inset 0 2px 3px rgba(255, 255, 255, 1),
+    inset 0 -2px 4px rgba(186, 178, 165, 0.22);
+}
+
+@keyframes cloudDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(14px, -10px, 0) scale(1.03);
+  }
+}
+
+.animate-cloud-drift {
+  animation: cloudDrift 14s ease-in-out infinite;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -241,7 +343,8 @@ input[type="range"].teguk-slider::-moz-range-thumb {
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .floating-pastel-bar {
+  .floating-pastel-bar,
+  .pastel-os-window {
     background: #faf7f2;
     backdrop-filter: none;
   }

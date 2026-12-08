@@ -33,6 +33,7 @@ import {
   ReceiptIcon,
 } from "@/components/icons/KalaIcons";
 import { ModalDialog } from "@/components/ui/ModalDialog";
+import { PastelOSWindow } from "@/components/ui/PastelOSWindow";
 
 const CoffeeGlass3D = dynamic(
   () =>
@@ -288,6 +289,24 @@ export function TableHubClient({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [flyingOrbs, setFlyingOrbs] = useState<FlyOrb[]>([]);
+  const [parallax, setParallax] = useState({ x: 0, y: 0 });
+  const reduceMotionRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    reduceMotionRef.current = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+  }, []);
+
+  function handleCanvasPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (reduceMotionRef.current) return;
+    if (typeof window !== "undefined" && window.innerWidth < 1024) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+    const ny = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+    setParallax({ x: nx * 24, y: ny * 16 });
+  }
 
   // Catalog state
   const [categories, setCategories] = useState<CategoryDTO[]>([]);
@@ -1557,8 +1576,38 @@ export function TableHubClient({
     e.dataTransfer.effectAllowed = "copy";
   }
 
-    return (
-    <div className="mx-auto max-w-[1200px] px-3 pt-2.5 sm:px-6 lg:px-8 lg:pt-5">
+  return (
+    <div
+      onPointerMove={handleCanvasPointerMove}
+      className="relative mx-auto max-w-[1380px] px-3 pt-2.5 sm:px-6 lg:px-6 lg:pt-3.5"
+    >
+      {/* Dreamy Soft Atmospheric Pastel Orbs (Desktop Spatial Depth) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 hidden overflow-hidden lg:block"
+      >
+        <div
+          className="animate-cloud-drift absolute -left-24 top-20 h-[420px] w-[420px] rounded-full blur-3xl transition-transform duration-500"
+          style={{
+            background:
+              mode === "piring"
+                ? "radial-gradient(circle, rgba(246, 217, 198, 0.58) 0%, rgba(246, 217, 198, 0) 70%)"
+                : "radial-gradient(circle, rgba(203, 232, 214, 0.58) 0%, rgba(203, 232, 214, 0) 70%)",
+            transform: `translate3d(${parallax.x * -0.45}px, ${parallax.y * -0.45}px, 0)`,
+          }}
+        />
+        <div
+          className="animate-cloud-drift absolute -right-20 top-16 h-[460px] w-[460px] rounded-full blur-3xl transition-transform duration-500"
+          style={{
+            background:
+              mode === "piring"
+                ? "radial-gradient(circle, rgba(235, 224, 200, 0.52) 0%, rgba(235, 224, 200, 0) 70%)"
+                : "radial-gradient(circle, rgba(244, 220, 205, 0.54) 0%, rgba(244, 220, 205, 0) 70%)",
+            transform: `translate3d(${parallax.x * 0.55}px, ${parallax.y * 0.4}px, 0)`,
+          }}
+        />
+      </div>
+
       {/* Parabolic Fly-to-Cart Micro-Interaction */}
       <AnimatePresence>
         {flyingOrbs.map((orb) => (
@@ -1608,24 +1657,37 @@ export function TableHubClient({
         </div>
       ) : null}
 
-      {/* Minimalist Top Bar + Unified Hub Switcher + Sound Toggle */}
-      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-end lg:justify-between lg:gap-3.5">
+      {/* Editorial World Headline + Glossy 3D Mode Switcher Dock */}
+      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
         <div className={mode === "menu" ? "block" : "hidden md:block"}>
-          <h1 className="font-display text-[clamp(1.4rem,2.6vw,2rem)] font-medium leading-[1.08] text-[#232A26]">
-            {showEditorialIntro
-              ? "Mulai dari gelas & piring kosong."
-              : "Racik kopi, piring, atau pilih menu."}
+          <h1 className="font-display text-[clamp(1.45rem,2.3vw,2.15rem)] font-medium leading-[1.06] text-[#232A26]">
+            {showEditorialIntro ? (
+              <>
+                Mulai dari{" "}
+                <span className="font-editorial text-[1.16em] italic text-[#356854]">
+                  gelas &amp; piring kosong.
+                </span>
+              </>
+            ) : (
+              <>
+                Racik kopi,{" "}
+                <span className="font-editorial text-[1.16em] italic text-[#9A4E31]">
+                  tata piring,
+                </span>{" "}
+                atau pilih menu.
+              </>
+            )}
           </h1>
-          <p className="mt-1 text-xs text-[#525E57] sm:text-sm">
-            Isi lapisan kopi 3D dan tata lauk warung sesukamu, atau pesan langsung dari 28 menu siap saji.
+          <p className="mt-0.5 text-xs text-[#525E57] sm:text-sm">
+            Tuang lapisan 3D sesukamu, geser jendela bahan di layar, atau pesan dari 28 menu siap saji.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <div
             role="tablist"
             aria-label="Mode pemesanan TEGUK"
-            className="inline-grid flex-1 grid-cols-3 rounded-full border border-[#E3DED5] bg-[#F3EDE2] p-1 sm:flex-none"
+            className="inline-grid flex-1 grid-cols-3 rounded-full border border-white/90 bg-white/75 p-1 shadow-[0_8px_24px_rgba(35,42,38,0.06)] backdrop-blur-xl sm:flex-none"
           >
             <button
               type="button"
@@ -1634,7 +1696,7 @@ export function TableHubClient({
               onClick={() => setMode("kopi")}
               className={`press-tactile inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold sm:px-4 sm:text-sm ${
                 mode === "kopi"
-                  ? "bg-[#356854] text-white shadow-sm"
+                  ? "btn-glossy-sage text-white"
                   : "text-[#525E57] hover:text-[#232A26]"
               }`}
             >
@@ -1650,7 +1712,7 @@ export function TableHubClient({
               onClick={() => setMode("piring")}
               className={`press-tactile inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold sm:px-4 sm:text-sm ${
                 mode === "piring"
-                  ? "bg-[#9A4E31] text-white shadow-sm"
+                  ? "btn-glossy-terracotta text-white"
                   : "text-[#525E57] hover:text-[#232A26]"
               }`}
             >
@@ -1666,7 +1728,7 @@ export function TableHubClient({
               onClick={() => setMode("menu")}
               className={`press-tactile inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold sm:px-4 sm:text-sm ${
                 mode === "menu"
-                  ? "bg-[#232A26] text-white shadow-sm"
+                  ? "bg-[#232A26] text-white shadow-[0_8px_20px_rgba(35,42,38,0.22)]"
                   : "text-[#525E57] hover:text-[#232A26]"
               }`}
             >
@@ -1680,10 +1742,8 @@ export function TableHubClient({
             aria-pressed={soundOn}
             aria-label={soundOn ? "Matikan efek suara interaksi" : "Aktifkan efek suara interaksi"}
             title={soundOn ? "Efek suara aktif" : "Efek suara senyap"}
-            className={`press-tactile hidden h-11 w-11 shrink-0 items-center justify-center rounded-full border sm:inline-flex ${
-              soundOn
-                ? "border-[#DCE6DF] bg-[#EAF2EC] text-[#356854]"
-                : "border-[#E3DED5] bg-white text-[#525E57]"
+            className={`btn-glossy-pearl press-tactile hidden h-11 w-11 shrink-0 items-center justify-center rounded-full sm:inline-flex ${
+              soundOn ? "text-[#356854]" : "text-[#525E57]"
             }`}
           >
             <SoundIcon muted={!soundOn} />
@@ -1693,7 +1753,7 @@ export function TableHubClient({
 
       {/* Discreet Active Orders Strip */}
       {recentOrders.length > 0 ? (
-        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#E3DED5] bg-white px-4 py-2 text-xs">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-full border border-white/85 bg-white/78 px-4 py-2 text-xs shadow-2xs backdrop-blur-md">
           <span className="inline-flex items-center gap-1.5 font-semibold text-[#232A26]">
             <ReceiptIcon className="h-4 w-4 text-[#356854]" />
             <span>Pesanan aktif meja ini</span>
@@ -1714,8 +1774,9 @@ export function TableHubClient({
 
       {loading ? (
         <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="h-[560px] animate-pulse rounded-[30px] bg-[#EAF2EC] lg:col-span-7" />
-          <div className="h-[560px] animate-pulse rounded-[30px] bg-[#F3EDE2] lg:col-span-5" />
+          <div className="h-[520px] animate-pulse rounded-[28px] bg-white/60 lg:col-span-3" />
+          <div className="h-[520px] animate-pulse rounded-full bg-white/45 lg:col-span-5" />
+          <div className="h-[520px] animate-pulse rounded-[28px] bg-white/60 lg:col-span-4" />
         </div>
       ) : errorMsg ? (
         <div
@@ -1734,333 +1795,482 @@ export function TableHubClient({
       ) : null}
 
       {/* ====================================================================
-          MODE 1: RACIK KOPI (Sticky Split-Viewport on Mobile, 6/6 Tablet, 7/5 Desktop)
+          MODE 1: RACIK KOPI - 3-Zone Interactive Desktop World (Left OS Window + Unboxed 3D Hero + Right OS Window)
           ==================================================================== */}
       {!loading && !errorMsg && mode === "kopi" ? (
         <section
           aria-label="Racik Kopi"
-          className="mt-2.5 grid grid-cols-1 items-start gap-3.5 md:mt-4 md:grid-cols-12 md:gap-5 lg:gap-6"
+          className="mt-2.5 grid grid-cols-1 items-start gap-3.5 md:mt-4 md:grid-cols-12 md:gap-5 lg:mt-4 lg:items-center lg:gap-5"
         >
-          {/* STICKY LIVE 3D WEBGL HERO STAGE (Full-bleed backdrop shield on phone so cards never peek at corners!) */}
-          <div className="sticky top-[61px] z-20 -mx-3 bg-[#FAF7F2]/96 px-3 pb-2 pt-1 backdrop-blur-md md:top-20 md:col-span-6 md:m-0 md:bg-transparent md:p-0 md:backdrop-blur-none lg:col-span-7">
-            <aside
-              className="relative min-w-0 overflow-hidden rounded-[24px] border p-3 shadow-[0_12px_28px_rgba(35,42,38,0.09)] transition-colors duration-500 md:rounded-[30px] md:p-5 md:shadow-none lg:p-6"
-              style={{
-                backgroundColor: coffeeStageTheme.bg,
-                borderColor: coffeeStageTheme.border,
-                backgroundImage:
-                  "radial-gradient(circle at 50% 34%, rgba(255,253,248,0.72) 0%, rgba(255,253,248,0) 68%)",
-              }}
+          {/* ZONE 1 (Desktop Left Floating Pastel OS Window): MEJA BARISTA */}
+          <div className="order-3 min-w-0 md:col-span-12 lg:order-1 lg:col-span-3">
+            <PastelOSWindow
+              title="MEJA BARISTA"
+              badge={isHot ? "PANAS" : "DINGIN"}
+              tone="sage"
+              bodyClassName="space-y-3.5 p-3.5"
             >
-            {/* Editorial Giant Soft Pastel Watermark Behind 3D Glass */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none overflow-hidden text-center font-display text-[clamp(2.4rem,7vw,5.6rem)] font-semibold leading-none tracking-[-0.04em]"
-              style={{ color: coffeeStageTheme.watermarkColor }}
-            >
-              {coffeeStageTheme.watermark}
-            </div>
-
-            {/* Stage Top Bar: Clean Title, Live ml Volume, Camera Angles (md+), Reset & Price */}
-            <div className="relative z-10 flex items-center justify-between gap-2 md:flex-wrap md:items-start md:gap-3">
-              <div className="min-w-0">
-                <h2 className="truncate font-display text-base font-medium text-[#232A26] md:text-xl lg:text-2xl">
-                  {coffee.customName?.trim() ||
-                    (hasCoffeeAnyContent ? "Racikan Kopi" : "Gelas Siap Diracik")}
-                </h2>
-                <p
-                  className="truncate text-[11px] font-medium md:mt-0.5 md:text-xs"
-                  style={{ color: coffeeStageTheme.muted }}
-                >
-                  {isHot ? "Panas" : "Dingin"} ·{" "}
-                  <span className="font-mono-spec">
-                    {coffeeFillMl} / {maxCupMl} ml
-                  </span>
-                  <span className="hidden sm:inline">
-                    {hasCoffeeAnyContent ? ` · ~${coffeeTaste.totalKcal} kkal` : " · Kosong"}
-                  </span>
+              {/* Photo Preset Quick Recipes */}
+              <div>
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#525E57]">
+                  Resep Cepat Barista
                 </p>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-1.5 md:flex-wrap md:gap-2">
-                {/* 3D Camera Angle Selector (Tablet & Desktop; phone uses natural 360° touch drag) */}
-                <div
-                  role="group"
-                  aria-label="Sudut kamera 3D"
-                  className="hidden rounded-full border border-white/80 bg-white/75 p-0.5 backdrop-blur-sm md:inline-flex"
-                >
-                  {(
-                    [
-                      { key: "hero", label: "Samping" },
-                      { key: "top", label: "Atas" },
-                      { key: "macro", label: "Lapisan" },
-                    ] as const
-                  ).map((cam) => (
-                    <button
-                      key={cam.key}
-                      type="button"
-                      onClick={() => setCameraPreset(cam.key)}
-                      className={`press-tactile min-h-8 rounded-full px-2.5 text-[11px] font-semibold ${
-                        cameraPreset === cam.key
-                          ? "bg-[#356854] text-white"
-                          : "text-[#525E57] hover:text-[#232A26]"
-                      }`}
-                    >
-                      {cam.label}
-                    </button>
-                  ))}
-                </div>
-
-                {hasCoffeeAnyContent ? (
-                  <button
-                    type="button"
-                    onClick={handleResetCoffee}
-                    className="press-tactile min-h-9 rounded-full border border-white bg-white/85 px-2.5 text-[11px] font-semibold text-[#525E57] hover:bg-white hover:text-[#232A26] md:px-3"
-                  >
-                    Kosongkan
-                  </button>
-                ) : null}
-
-                <span className="font-mono-spec rounded-full bg-white px-3 py-1 text-xs font-medium text-[#9A4E31] shadow-[0_2px_10px_rgba(35,42,38,0.06)] md:px-3.5 md:py-1.5 md:text-sm">
-                  {formatRupiah(coffeePrice)}
-                </span>
-              </div>
-            </div>
-
-            {/* Central Unobstructed 3D WebGL Glass + Floating Burst Micro-Badge */}
-            <div className="relative z-10 flex items-center justify-center md:my-1">
-              <AnimatePresence>
-                {stageBurst && stageBurst.tone === "sage" ? (
-                  <motion.span
-                    key={stageBurst.id}
-                    initial={{ opacity: 0, y: 12, scale: 0.85 }}
-                    animate={{ opacity: 1, y: -14, scale: 1 }}
-                    exit={{ opacity: 0, y: -28, scale: 0.92 }}
-                    transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-3 z-20 rounded-full bg-[#356854] px-3 py-1 text-[11px] font-semibold text-white shadow-md"
-                  >
-                    {stageBurst.text}
-                  </motion.span>
-                ) : null}
-              </AnimatePresence>
-
-              <CoffeeGlass3D
-                config={coffee}
-                componentsByCode={coffeeByCode}
-                pourTrigger={pourTrigger}
-                pourKind={pourKind}
-                isHoldingPour={isHoldingPour}
-                stirTrigger={stirTrigger}
-                iceDropTrigger={iceDropTrigger}
-                cameraPreset={cameraPreset}
-                onUserStir={(stirred) => {
-                  setCoffee((prev) =>
-                    prev.stirred === stirred ? prev : { ...prev, stirred }
-                  );
-                  soundFx.playSpoonStir();
-                  setCoffeeStatusPill(
-                    stirred ? "Diaduk rata dengan sendok bar" : "Lapisan dipisahkan kembali"
-                  );
-                }}
-              />
-            </div>
-
-            {/* Slim Live Liquid Layer Fill Meter */}
-            <div
-              aria-hidden="true"
-              className="relative z-10 mx-auto mb-2 flex h-1.5 w-full max-w-[260px] overflow-hidden rounded-full bg-white/75"
-            >
-              {coffee.syrup !== "syrup_none" ? (
-                <div
-                  className="h-full transition-all duration-300"
-                  style={{
-                    width: "18%",
-                    backgroundColor:
-                      coffeeByCode.get(coffee.syrup)?.visualHex || "#9A4E31",
-                  }}
-                />
-              ) : null}
-              {coffee.milk ? (
-                <div
-                  className="h-full transition-all duration-300"
-                  style={{
-                    width: "48%",
-                    backgroundColor: isBlack
-                      ? "#4F2E1E"
-                      : isCitrus
-                        ? "#F09A28"
-                        : isSparkling
-                          ? "#93C9C2"
-                          : "#E3D3BC",
-                  }}
-                />
-              ) : null}
-              {coffee.bean ? (
-                <div
-                  className="h-full transition-all duration-300"
-                  style={{
-                    width: `${20 + shotIndex * 5}%`,
-                    backgroundColor:
-                      coffeeByCode.get(coffee.bean)?.visualHex || "#3C2014",
-                  }}
-                />
-              ) : null}
-            </div>
-
-            {/* Real-Time Status Confirmation Pill (md+ to keep phone sticky stage super compact) */}
-            <div className="relative z-10 hidden justify-center md:flex">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={coffeeStatusPill}
-                  initial={{ opacity: 0, y: 5, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.2 }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-[#232A26] shadow-[0_4px_14px_rgba(35,42,38,0.08)]"
-                >
-                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#356854] text-white">
-                    <CheckMarkIcon className="h-2.5 w-2.5" />
-                  </span>
-                  <span>{coffeeStatusPill}</span>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-
-            {/* Interactive Barista Tactile Action Dock (No double-fire on Tahan Tuang!) */}
-            <div className="relative z-10 mt-1 grid grid-cols-4 gap-1.5 md:mt-4 md:grid-cols-2 md:gap-2 lg:grid-cols-4">
-              <button
-                type="button"
-                onPointerDown={startHoldPour}
-                onPointerUp={stopHoldPour}
-                onPointerLeave={stopHoldPour}
-                onPointerCancel={stopHoldPour}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    startHoldPour();
-                  }
-                }}
-                onKeyUp={(e) => {
-                  if (e.key === "Enter" || e.key === " ") stopHoldPour();
-                }}
-                className={`press-tactile min-h-11 rounded-full px-2 text-[11px] font-semibold shadow-xs md:px-3 md:text-xs ${
-                  isHoldingPour
-                    ? "bg-[#9A4E31] text-white"
-                    : "border border-white bg-white text-[#232A26] hover:bg-[#FAF7F2]"
-                }`}
-              >
-                <span className="md:hidden">{isHoldingPour ? "Tuang..." : "Tuang"}</span>
-                <span className="hidden md:inline">
-                  {isHoldingPour ? "Menuang..." : "Tahan Tuang"}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                disabled={isHot}
-                onClick={() => {
-                  if (coffee.ice === "ice_none") {
-                    updateCoffee(
-                      { ice: "ice_normal" },
-                      { dropIce: true },
-                      "Es batu kristal dijatuhkan",
-                      "+ Es Kristal"
+                <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-1">
+                  {coffeePresets.map((preset) => {
+                    const thumb =
+                      COFFEE_PRESET_PHOTOS[preset.name] ||
+                      "/images/menu/es-kopi-aren.jpg";
+                    const active = coffee.customName === preset.name;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => applyCoffeePreset(preset)}
+                        className={`press-tactile flex min-h-11 items-center gap-2.5 rounded-[16px] border p-1.5 pr-3 text-left ${
+                          active
+                            ? "border-[#356854] bg-[#EAF2EC] shadow-2xs"
+                            : "border-white/90 bg-white/80 hover:bg-white"
+                        }`}
+                      >
+                        <img
+                          src={thumb}
+                          alt={preset.name}
+                          width={34}
+                          height={34}
+                          className="h-8 w-8 shrink-0 rounded-full object-cover shadow-2xs"
+                        />
+                        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-[#232A26]">
+                          {preset.name}
+                        </span>
+                      </button>
                     );
-                  } else {
-                    triggerIceFx();
-                    triggerStageBurst("+ Es Kristal", "sage");
-                    setCoffeeStatusPill("Es batu kristal dijatuhkan lagi");
-                  }
-                }}
-                className="press-tactile min-h-11 rounded-full border border-white bg-white px-2 text-[11px] font-semibold text-[#232A26] shadow-xs hover:bg-[#FAF7F2] disabled:opacity-45 md:px-3 md:text-xs"
-              >
-                <span className="md:hidden">Es Batu</span>
-                <span className="hidden md:inline">Jatuhkan Es</span>
-              </button>
+                  })}
+                </div>
+              </div>
 
-              <button
-                type="button"
-                disabled={coffeeFillFraction <= 0.05}
-                onClick={() => {
-                  setStirTrigger((n) => n + 1);
-                  soundFx.playSpoonStir();
-                  const nextStir = !coffee.stirred;
-                  setCoffee((prev) => ({ ...prev, stirred: nextStir }));
-                  triggerStageBurst(nextStir ? "Diaduk Rata" : "Berlapis", "sage");
-                  setCoffeeStatusPill(
-                    nextStir ? "Diaduk rata dengan sendok bar" : "Lapisan dipisahkan"
-                  );
-                }}
-                aria-pressed={Boolean(coffee.stirred)}
-                className={`press-tactile min-h-11 rounded-full px-2 text-[11px] font-semibold disabled:opacity-45 md:px-3 md:text-xs ${
-                  coffee.stirred
-                    ? "bg-[#356854] text-white"
-                    : "border border-white bg-white text-[#232A26] shadow-xs hover:bg-[#FAF7F2]"
-                }`}
-              >
-                <span className="md:hidden">{coffee.stirred ? "Pisah" : "Aduk"}</span>
-                <span className="hidden md:inline">
-                  {coffee.stirred ? "Pisah Lapisan" : "Aduk Gelas"}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleRandomizeCoffee}
-                className="press-tactile min-h-11 rounded-full border border-white bg-white/85 px-2 text-[11px] font-semibold text-[#356854] shadow-xs hover:bg-white md:px-3 md:text-xs"
-              >
-                <span className="md:hidden">Acak</span>
-                <span className="hidden md:inline">Acak Barista</span>
-              </button>
-            </div>
-
-            {/* Removable Ingredient Stack Strip (Desktop/Tablet inside stage; Phone moves below stage) */}
-            <div className="relative z-10 mt-3.5 hidden flex-wrap items-center justify-between gap-3 rounded-[18px] bg-white/78 px-4 py-2.5 backdrop-blur-sm md:flex">
-              <div className="flex items-center gap-2 overflow-x-auto">
-                <span className="shrink-0 text-[11px] font-semibold text-[#525E57]">
-                  Isi gelas:
-                </span>
+              {/* Active Removable Layer Stack inside Gelas */}
+              <div className="border-t border-[#E6EAE4] pt-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525E57]">
+                    Isi Gelas ({activeCoffeeStack.length})
+                  </p>
+                  {hasCoffeeAnyContent ? (
+                    <span className="font-mono-spec text-[10px] font-medium text-[#356854]">
+                      {coffee.stirred ? "Diaduk" : "Berlapis"}
+                    </span>
+                  ) : null}
+                </div>
                 {activeCoffeeStack.length === 0 ? (
-                  <span className="text-[11px] text-[#525E57]">
-                    Belum ada bahan (ketuk bahan di sebelah kanan)
-                  </span>
+                  <p className="mt-1.5 rounded-[14px] bg-[#FAF7F2]/90 px-3 py-2 text-[11px] text-[#525E57]">
+                    Gelas kosong. Pilih bahan di jendela Lemari Bahan kanan.
+                  </p>
                 ) : (
-                  activeCoffeeStack.map((chip) => (
-                    <button
-                      key={chip.code}
-                      type="button"
-                      onClick={chip.removable}
-                      title={`Ketuk untuk mengeluarkan ${chip.label}`}
-                      className="press-tactile inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#E3DED5] bg-white py-0.5 pl-1 pr-2.5 text-[11px] font-semibold text-[#232A26] hover:border-[#A6281F]/40"
-                    >
-                      <CoffeeIngredientGlyph
-                        code={chip.code}
-                        hex={chip.hex}
-                        className="h-5 w-5"
-                      />
-                      <span>{chip.label}</span>
-                      <span className="text-[10px] text-[#525E57]" aria-hidden="true">
-                        ×
-                      </span>
-                    </button>
-                  ))
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {activeCoffeeStack.map((chip) => (
+                      <button
+                        key={chip.code}
+                        type="button"
+                        onClick={chip.removable}
+                        title={`Ketuk untuk mengeluarkan ${chip.label}`}
+                        className="press-tactile inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#DCE6DF] bg-white py-0.5 pl-1 pr-2.5 text-[11px] font-semibold text-[#232A26] hover:border-[#A6281F]/40"
+                      >
+                        <CoffeeIngredientGlyph
+                          code={chip.code}
+                          hex={chip.hex}
+                          className="h-4 w-4"
+                        />
+                        <span>{chip.label}</span>
+                        <span className="text-[10px] text-[#525E57]" aria-hidden="true">
+                          ×
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 )}
               </div>
-              {hasCoffeeAnyContent ? (
-                <span className="font-mono-spec text-[11px] font-medium text-[#525E57]">
-                  {coffee.stirred ? "Diaduk" : "Berlapis"}
+
+              {/* Progressive Disclosure: Profil Rasa & Simpan Resep */}
+              <details className="pastel-disclosure rounded-[18px] border border-white/90 bg-white/80">
+                <summary className="flex min-h-11 items-center justify-between gap-2 px-3.5 py-2.5">
+                  <span className="text-xs font-semibold text-[#232A26]">
+                    Profil Rasa &amp; Simpan
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="font-mono-spec rounded-full bg-[#EAF2EC] px-2 py-0.5 text-[11px] font-medium text-[#356854]">
+                      ~{coffeeTaste.totalKcal} kkal
+                    </span>
+                    <ChevronIcon className="disclosure-chevron h-3.5 w-3.5 text-[#525E57] transition-transform duration-200" />
+                  </span>
+                </summary>
+                <div className="space-y-3 border-t border-[#ECE9E1] px-3.5 py-3">
+                  <PastelArcGauge
+                    kcal={coffeeTaste.totalKcal}
+                    goalKcal={380}
+                    subtitle={coffeeTaste.sensorySummary}
+                    accentHex={coffeeStageTheme.accent}
+                    softHex={coffeeStageTheme.softGauge}
+                    metrics={[
+                      { label: "Body", value: coffeeTaste.metrics.body, color: "#356854" },
+                      { label: "Manis", value: coffeeTaste.metrics.sweetness, color: "#9A4E31" },
+                      { label: "Pahit", value: coffeeTaste.metrics.bitterness, color: "#525E57" },
+                      { label: "Kafein", value: coffeeTaste.metrics.caffeine, color: "#232A26" },
+                    ]}
+                  />
+                  <div className="space-y-2 border-t border-[#ECE9E1] pt-2.5">
+                    <label
+                      htmlFor="coffee-recipe-name"
+                      className="block text-[11px] font-semibold text-[#232A26]"
+                    >
+                      Nama racikan (opsional)
+                    </label>
+                    <input
+                      id="coffee-recipe-name"
+                      type="text"
+                      maxLength={48}
+                      value={coffee.customName || ""}
+                      onChange={(e) =>
+                        updateCoffee({ customName: e.target.value })
+                      }
+                      placeholder="Contoh: Aren Oat Sore"
+                      className="min-h-10 w-full rounded-[12px] border border-[#E3DED5] bg-[#FAF7F2] px-3 text-xs text-[#232A26]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSaveCoffeeCard}
+                      className="btn-glossy-pearl press-tactile min-h-10 w-full rounded-full text-xs font-semibold text-[#232A26]"
+                    >
+                      Simpan Resep
+                    </button>
+                  </div>
+                </div>
+              </details>
+            </PastelOSWindow>
+          </div>
+
+          {/* ZONE 2 (Center UNBOXED Floating 3D Hero Stage on Desktop; Sticky Compact on Phone) */}
+          <div className="sticky top-[61px] z-20 order-1 -mx-3 bg-[#FAF6EF]/96 px-3 pb-2 pt-1 backdrop-blur-md md:top-20 md:col-span-6 md:m-0 md:bg-transparent md:p-0 md:backdrop-blur-none lg:static lg:order-2 lg:col-span-5">
+            <aside className="relative min-w-0 overflow-hidden rounded-[24px] p-3 shadow-[0_12px_28px_rgba(35,42,38,0.09)] md:rounded-[30px] md:p-5 md:shadow-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0">
+              {/* Mobile/Tablet rounded pastel stage card (hidden on Desktop open sky!) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-[24px] border transition-colors duration-500 md:rounded-[30px] lg:hidden"
+                style={{
+                  backgroundColor: coffeeStageTheme.bg,
+                  borderColor: coffeeStageTheme.border,
+                }}
+              />
+              {/* Desktop open-sky sunlit halo behind 3D Glass */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-x-8 -inset-y-6 hidden rounded-full blur-3xl lg:block"
+                style={{
+                  background:
+                    "radial-gradient(circle at 50% 48%, rgba(255,253,248,0.92) 0%, rgba(234,242,236,0.45) 48%, rgba(255,253,248,0) 74%)",
+                }}
+              />
+
+              {/* Giant Dreamy Parallax Italic Editorial Typography Behind 3D Glass */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-[44%] -translate-y-1/2 select-none overflow-hidden text-center font-editorial text-[clamp(2.8rem,6.6vw,6.1rem)] italic leading-none tracking-[-0.03em] transition-transform duration-300"
+                style={{
+                  color: "rgba(53, 104, 84, 0.11)",
+                  transform: `translate3d(${parallax.x * -0.65}px, calc(-50% + ${parallax.y * -0.45}px), 0)`,
+                }}
+              >
+                {hasCoffeeAnyContent ? coffeeStageTheme.watermark.toLowerCase() : "racik kopimu"}
+              </div>
+
+              {/* Floating Top Meta & Camera Bar */}
+              <div className="relative z-10 flex items-center justify-between gap-2 md:flex-wrap lg:justify-center lg:gap-2.5">
+                <div className="min-w-0 lg:hidden">
+                  <h2 className="truncate font-display text-base font-medium text-[#232A26] md:text-xl">
+                    {coffee.customName?.trim() ||
+                      (hasCoffeeAnyContent ? "Racikan Kopi" : "Gelas Siap Diracik")}
+                  </h2>
+                  <p
+                    className="truncate text-[11px] font-medium"
+                    style={{ color: coffeeStageTheme.muted }}
+                  >
+                    {isHot ? "Panas" : "Dingin"} ·{" "}
+                    <span className="font-mono-spec">
+                      {coffeeFillMl} / {maxCupMl} ml
+                    </span>
+                  </p>
+                </div>
+
+                {/* Desktop Floating Volume Pill */}
+                <span className="hidden items-center gap-1.5 rounded-full border border-white/90 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-[#232A26] shadow-xs backdrop-blur-md lg:inline-flex">
+                  <span className="h-2 w-2 rounded-full bg-[#356854]" />
+                  <span>{isHot ? "Panas" : "Dingin"}</span>
+                  <span className="text-[#9AA6A0]">·</span>
+                  <span className="font-mono-spec text-[#356854]">
+                    {coffeeFillMl} / {maxCupMl} ml
+                  </span>
                 </span>
-              ) : null}
-            </div>
+
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <div
+                    role="group"
+                    aria-label="Sudut kamera 3D"
+                    className="hidden rounded-full border border-white/90 bg-white/80 p-0.5 shadow-xs backdrop-blur-md md:inline-flex"
+                  >
+                    {(
+                      [
+                        { key: "hero", label: "Samping" },
+                        { key: "top", label: "Atas" },
+                        { key: "macro", label: "Lapisan" },
+                      ] as const
+                    ).map((cam) => (
+                      <button
+                        key={cam.key}
+                        type="button"
+                        onClick={() => setCameraPreset(cam.key)}
+                        className={`press-tactile min-h-8 rounded-full px-3 text-[11px] font-semibold ${
+                          cameraPreset === cam.key
+                            ? "btn-glossy-sage text-white"
+                            : "text-[#525E57] hover:text-[#232A26]"
+                        }`}
+                      >
+                        {cam.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {hasCoffeeAnyContent ? (
+                    <button
+                      type="button"
+                      onClick={handleResetCoffee}
+                      className="btn-glossy-pearl press-tactile min-h-9 rounded-full px-3 text-[11px] font-semibold text-[#525E57] hover:text-[#232A26]"
+                    >
+                      Kosongkan
+                    </button>
+                  ) : null}
+
+                  <span className="font-mono-spec rounded-full bg-white px-3 py-1 text-xs font-medium text-[#9A4E31] shadow-xs lg:hidden">
+                    {formatRupiah(coffeePrice)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Giant Floating Unboxed 3D WebGL Glass + Burst Micro-Badge */}
+              <div className="relative z-10 flex items-center justify-center lg:my-0">
+                <AnimatePresence>
+                  {stageBurst && stageBurst.tone === "sage" ? (
+                    <motion.span
+                      key={stageBurst.id}
+                      initial={{ opacity: 0, y: 12, scale: 0.85 }}
+                      animate={{ opacity: 1, y: -14, scale: 1 }}
+                      exit={{ opacity: 0, y: -28, scale: 0.92 }}
+                      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                      aria-hidden="true"
+                      className="btn-glossy-sage pointer-events-none absolute top-3 z-20 rounded-full px-3.5 py-1 text-[11px] font-semibold text-white"
+                    >
+                      {stageBurst.text}
+                    </motion.span>
+                  ) : null}
+                </AnimatePresence>
+
+                <CoffeeGlass3D
+                  config={coffee}
+                  componentsByCode={coffeeByCode}
+                  pourTrigger={pourTrigger}
+                  pourKind={pourKind}
+                  isHoldingPour={isHoldingPour}
+                  stirTrigger={stirTrigger}
+                  iceDropTrigger={iceDropTrigger}
+                  cameraPreset={cameraPreset}
+                  onUserStir={(stirred) => {
+                    setCoffee((prev) =>
+                      prev.stirred === stirred ? prev : { ...prev, stirred }
+                    );
+                    soundFx.playSpoonStir();
+                    setCoffeeStatusPill(
+                      stirred ? "Diaduk rata dengan sendok bar" : "Lapisan dipisahkan kembali"
+                    );
+                  }}
+                />
+              </div>
+
+              {/* Slim Live Liquid Layer Fill Meter */}
+              <div
+                aria-hidden="true"
+                className="relative z-10 mx-auto mb-2 flex h-1.5 w-full max-w-[260px] overflow-hidden rounded-full bg-white/80 shadow-inner"
+              >
+                {coffee.syrup !== "syrup_none" ? (
+                  <div
+                    className="h-full transition-all duration-300"
+                    style={{
+                      width: "18%",
+                      backgroundColor:
+                        coffeeByCode.get(coffee.syrup)?.visualHex || "#9A4E31",
+                    }}
+                  />
+                ) : null}
+                {coffee.milk ? (
+                  <div
+                    className="h-full transition-all duration-300"
+                    style={{
+                      width: "48%",
+                      backgroundColor: isBlack
+                        ? "#4F2E1E"
+                        : isCitrus
+                          ? "#F09A28"
+                          : isSparkling
+                            ? "#93C9C2"
+                            : "#E3D3BC",
+                    }}
+                  />
+                ) : null}
+                {coffee.bean ? (
+                  <div
+                    className="h-full transition-all duration-300"
+                    style={{
+                      width: `${20 + shotIndex * 5}%`,
+                      backgroundColor:
+                        coffeeByCode.get(coffee.bean)?.visualHex || "#3C2014",
+                    }}
+                  />
+                ) : null}
+              </div>
+
+              {/* Real-Time Status Confirmation Pill */}
+              <div className="relative z-10 hidden justify-center md:flex">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={coffeeStatusPill}
+                    initial={{ opacity: 0, y: 5, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.2 }}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/95 bg-white/90 px-3.5 py-1 text-xs font-semibold text-[#232A26] shadow-[0_6px_18px_rgba(35,42,38,0.07)] backdrop-blur-md"
+                  >
+                    <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#356854] text-white">
+                      <CheckMarkIcon className="h-2.5 w-2.5" />
+                    </span>
+                    <span>{coffeeStatusPill}</span>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              {/* Glossy Tactile Barista Action Dock */}
+              <div className="relative z-10 mt-1.5 grid grid-cols-4 gap-1.5 md:mt-3 md:grid-cols-2 md:gap-2 lg:grid-cols-4">
+                <button
+                  type="button"
+                  onPointerDown={startHoldPour}
+                  onPointerUp={stopHoldPour}
+                  onPointerLeave={stopHoldPour}
+                  onPointerCancel={stopHoldPour}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      startHoldPour();
+                    }
+                  }}
+                  onKeyUp={(e) => {
+                    if (e.key === "Enter" || e.key === " ") stopHoldPour();
+                  }}
+                  className={`press-tactile min-h-11 rounded-full px-2 text-[11px] font-semibold md:px-3 md:text-xs ${
+                    isHoldingPour
+                      ? "btn-glossy-terracotta text-white"
+                      : "btn-glossy-pearl text-[#232A26]"
+                  }`}
+                >
+                  <span className="md:hidden">{isHoldingPour ? "Tuang..." : "Tuang"}</span>
+                  <span className="hidden md:inline">
+                    {isHoldingPour ? "Menuang..." : "Tahan Tuang"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isHot}
+                  onClick={() => {
+                    if (coffee.ice === "ice_none") {
+                      updateCoffee(
+                        { ice: "ice_normal" },
+                        { dropIce: true },
+                        "Es batu kristal dijatuhkan",
+                        "+ Es Kristal"
+                      );
+                    } else {
+                      triggerIceFx();
+                      triggerStageBurst("+ Es Kristal", "sage");
+                      setCoffeeStatusPill("Es batu kristal dijatuhkan lagi");
+                    }
+                  }}
+                  className="btn-glossy-pearl press-tactile min-h-11 rounded-full px-2 text-[11px] font-semibold text-[#232A26] disabled:opacity-45 md:px-3 md:text-xs"
+                >
+                  <span className="md:hidden">Es Batu</span>
+                  <span className="hidden md:inline">Jatuhkan Es</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={coffeeFillFraction <= 0.05}
+                  onClick={() => {
+                    setStirTrigger((n) => n + 1);
+                    soundFx.playSpoonStir();
+                    const nextStir = !coffee.stirred;
+                    setCoffee((prev) => ({ ...prev, stirred: nextStir }));
+                    triggerStageBurst(nextStir ? "Diaduk Rata" : "Berlapis", "sage");
+                    setCoffeeStatusPill(
+                      nextStir ? "Diaduk rata dengan sendok bar" : "Lapisan dipisahkan"
+                    );
+                  }}
+                  aria-pressed={Boolean(coffee.stirred)}
+                  className={`press-tactile min-h-11 rounded-full px-2 text-[11px] font-semibold disabled:opacity-45 md:px-3 md:text-xs ${
+                    coffee.stirred
+                      ? "btn-glossy-sage text-white"
+                      : "btn-glossy-pearl text-[#232A26]"
+                  }`}
+                >
+                  <span className="md:hidden">{coffee.stirred ? "Pisah" : "Aduk"}</span>
+                  <span className="hidden md:inline">
+                    {coffee.stirred ? "Pisah Lapisan" : "Aduk Gelas"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleRandomizeCoffee}
+                  className="btn-glossy-pearl press-tactile min-h-11 rounded-full px-2 text-[11px] font-semibold text-[#356854] md:px-3 md:text-xs"
+                >
+                  <span className="md:hidden">Acak</span>
+                  <span className="hidden md:inline">Acak Barista</span>
+                </button>
+              </div>
+
+              {/* Iconic Desktop Centered Glossy 3D Puffed CTA Capsule (Right Below Floating Glass!) */}
+              <div className="pastel-os-window relative z-10 mx-auto mt-3.5 hidden max-w-[440px] items-center justify-between gap-3 rounded-full p-2 pl-5 lg:flex">
+                <div>
+                  <p className="text-[11px] font-medium text-[#525E57]">
+                    {coffee.customName?.trim() || "Total Racikan Kopi"}
+                  </p>
+                  <p className="font-mono-spec text-lg font-semibold text-[#232A26]">
+                    {formatRupiah(coffeePrice)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAddCoffeeToCart}
+                  className={`press-tactile min-h-12 rounded-full px-6 text-sm font-semibold ${
+                    coffee.bean
+                      ? "btn-glossy-sage text-white"
+                      : "btn-glossy-pearl text-[#232A26]"
+                  }`}
+                >
+                  {coffee.bean ? "Masukkan Keranjang" : "Pilih Biji Kopi Dulu"}
+                </button>
+              </div>
             </aside>
           </div>
 
-          {/* RIGHT INSPECTOR: SCROLLABLE THUMB-ZONE CUSTOMIZER (Always paired with sticky glass!) */}
-          <div className="min-w-0 space-y-3 md:col-span-6 md:space-y-3.5 lg:col-span-5">
-            {/* Mobile-only Active Layer Chips (scrollable, never bloats sticky stage!) */}
+          {/* ZONE 3 (Desktop Right Floating Pastel OS Window): LEMARI BAHAN */}
+          <div className="order-2 min-w-0 space-y-3 md:col-span-6 md:space-y-3.5 lg:order-3 lg:col-span-4">
+            {/* Mobile-only Active Layer Chips */}
             {activeCoffeeStack.length > 0 ? (
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:hidden">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:hidden">
                 <span className="shrink-0 text-[11px] font-semibold text-[#525E57]">
                   Di gelas:
                 </span>
@@ -2084,38 +2294,6 @@ export function TableHubClient({
                 ))}
               </div>
             ) : null}
-            {/* Photo Preset Dock */}
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {coffeePresets.map((preset) => {
-                const thumb =
-                  COFFEE_PRESET_PHOTOS[preset.name] ||
-                  "/images/menu/es-kopi-aren.jpg";
-                const active = coffee.customName === preset.name;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => applyCoffeePreset(preset)}
-                    className={`press-tactile flex min-h-12 shrink-0 items-center gap-2 rounded-full border p-1.5 pr-3.5 text-left ${
-                      active
-                        ? "border-[#356854] bg-[#EAF2EC]"
-                        : "border-[#E3DED5] bg-white hover:bg-[#F3EDE2]"
-                    }`}
-                  >
-                    <img
-                      src={thumb}
-                      alt={preset.name}
-                      width={36}
-                      height={36}
-                      className="h-8 w-8 shrink-0 rounded-full object-cover"
-                    />
-                    <span className="text-xs font-semibold text-[#232A26]">
-                      {preset.name}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
 
             {coffeeConstraint ? (
               <p
@@ -2126,11 +2304,15 @@ export function TableHubClient({
               </p>
             ) : null}
 
-            {/* Consolidated Single Compact Bento Customizer Card */}
-            <div className="rounded-[26px] border border-[#E3DED5] bg-white p-4 shadow-[0_6px_24px_rgba(35,42,38,0.04)] sm:p-5">
+            <PastelOSWindow
+              title="LEMARI BAHAN"
+              badge={isLargeCup ? "350 ML" : "250 ML"}
+              tone="cream"
+              bodyClassName="p-4 sm:p-4"
+            >
               {/* Top Row: Temp & Size Toggles */}
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5">
-                <div className="inline-flex rounded-full bg-[#F3EDE2] p-0.5">
+                <div className="inline-flex rounded-full bg-[#F3EDE2]/90 p-0.5">
                   {(["ICED", "HOT"] as const).map((t) => {
                     const active = (t === "HOT") === isHot;
                     return (
@@ -2141,7 +2323,7 @@ export function TableHubClient({
                           setTempAndSize(t, isLargeCup ? "LRG" : "REG")
                         }
                         className={`press-tactile min-h-9 rounded-full px-3.5 text-xs font-semibold ${
-                          active ? "bg-[#356854] text-white" : "text-[#525E57]"
+                          active ? "btn-glossy-sage text-white" : "text-[#525E57]"
                         }`}
                       >
                         {t === "ICED" ? "Dingin" : "Panas"}
@@ -2149,7 +2331,7 @@ export function TableHubClient({
                     );
                   })}
                 </div>
-                <div className="inline-flex rounded-full bg-[#F3EDE2] p-0.5">
+                <div className="inline-flex rounded-full bg-[#F3EDE2]/90 p-0.5">
                   {(["REG", "LRG"] as const).map((sz) => {
                     const active = (sz === "LRG") === isLargeCup;
                     return (
@@ -2170,7 +2352,7 @@ export function TableHubClient({
                 </div>
               </div>
 
-              {/* 3 Compact Inspector Tabs (Feature Consolidation ala Gm Shamim) */}
+              {/* 3 Compact Inspector Tabs */}
               <div
                 role="tablist"
                 aria-label="Kelompok bahan kopi"
@@ -2602,68 +2784,10 @@ export function TableHubClient({
                   ) : null}
                 </div>
               ) : null}
-            </div>
+            </PastelOSWindow>
 
-            {/* Progressive Disclosure: Nixtio Segmented Pastel Arc Gauge & Simpan Resep */}
-            <details className="pastel-disclosure rounded-[20px] border border-[#E3DED5] bg-white">
-              <summary className="flex min-h-13 items-center justify-between gap-2 px-4 py-3">
-                <span className="text-xs font-semibold text-[#232A26] sm:text-sm">
-                  Profil Rasa, Kalori &amp; Simpan Resep
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <span className="font-mono-spec rounded-full bg-[#EAF2EC] px-2.5 py-0.5 text-xs font-medium text-[#356854]">
-                    ~{coffeeTaste.totalKcal} kkal
-                  </span>
-                  <ChevronIcon className="disclosure-chevron h-4 w-4 text-[#525E57] transition-transform duration-200" />
-                </span>
-              </summary>
-              <div className="space-y-4 border-t border-[#F1EDE5] px-4 py-4">
-                <PastelArcGauge
-                  kcal={coffeeTaste.totalKcal}
-                  goalKcal={380}
-                  subtitle={coffeeTaste.sensorySummary}
-                  accentHex={coffeeStageTheme.accent}
-                  softHex={coffeeStageTheme.softGauge}
-                  metrics={[
-                    { label: "Body", value: coffeeTaste.metrics.body, color: "#356854" },
-                    { label: "Manis", value: coffeeTaste.metrics.sweetness, color: "#9A4E31" },
-                    { label: "Pahit", value: coffeeTaste.metrics.bitterness, color: "#525E57" },
-                    { label: "Kafein", value: coffeeTaste.metrics.caffeine, color: "#232A26" },
-                  ]}
-                />
-                <div className="flex flex-col gap-2 border-t border-[#F1EDE5] pt-3 sm:flex-row sm:items-end">
-                  <div className="flex-1">
-                    <label
-                      htmlFor="coffee-recipe-name"
-                      className="block text-xs font-semibold text-[#232A26]"
-                    >
-                      Nama racikan Anda (opsional)
-                    </label>
-                    <input
-                      id="coffee-recipe-name"
-                      type="text"
-                      maxLength={48}
-                      value={coffee.customName || ""}
-                      onChange={(e) =>
-                        updateCoffee({ customName: e.target.value })
-                      }
-                      placeholder="Contoh: Aren Oat Sore"
-                      className="mt-1 min-h-11 w-full rounded-[12px] border border-[#E3DED5] bg-[#FAF7F2] px-3.5 text-sm text-[#232A26]"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleSaveCoffeeCard}
-                    className="press-tactile min-h-11 rounded-[12px] border border-[#DCE6DF] bg-[#EAF2EC] px-4 text-xs font-semibold text-[#232A26] hover:bg-[#DCEBE0]"
-                  >
-                    Simpan Resep
-                  </button>
-                </div>
-              </div>
-            </details>
-
-            {/* Espresso Capsule Primary CTA */}
-            <div className="flex items-center justify-between gap-3 rounded-full bg-[#232A26] p-2 pl-5 text-white shadow-[0_12px_28px_rgba(35,42,38,0.14)]">
+            {/* Mobile & Tablet Capsule CTA (Desktop uses centered glossy capsule below floating glass) */}
+            <div className="flex items-center justify-between gap-3 rounded-full bg-[#232A26] p-2 pl-5 text-white shadow-[0_12px_28px_rgba(35,42,38,0.14)] lg:hidden">
               <div>
                 <p className="text-[11px] text-[#C5D1CA]">Total Racikan Kopi</p>
                 <p className="font-mono-spec text-lg font-medium text-white">
@@ -2675,7 +2799,7 @@ export function TableHubClient({
                 onClick={handleAddCoffeeToCart}
                 className={`press-tactile min-h-12 rounded-full px-6 text-sm font-semibold transition-colors ${
                   coffee.bean
-                    ? "bg-[#356854] text-white hover:bg-[#3F7A63]"
+                    ? "btn-glossy-sage text-white"
                     : "bg-[#DCE6DF] text-[#232A26] hover:bg-[#EAF2EC]"
                 }`}
               >
@@ -2687,212 +2811,358 @@ export function TableHubClient({
       ) : null}
 
       {/* ====================================================================
-          MODE 2: RACIK PIRING (Sticky Split-Viewport on Mobile, 6/6 Tablet, 7/5 Desktop)
+          MODE 2: RACIK PIRING - 3-Zone Interactive Desktop World (Left OS Window + Unboxed Stoneware Plate + Right OS Window)
           ==================================================================== */}
       {!loading && !errorMsg && mode === "piring" ? (
         <section
           aria-label="Racik Piring Warung"
-          className="mt-2.5 grid grid-cols-1 items-start gap-3.5 md:mt-4 md:grid-cols-12 md:gap-5 lg:gap-6"
+          className="mt-2.5 grid grid-cols-1 items-start gap-3.5 md:mt-4 md:grid-cols-12 md:gap-5 lg:mt-4 lg:items-center lg:gap-5"
         >
-          {/* STICKY LIVE CERAMIC STONEWARE STAGE (Full-bleed backdrop shield on phone!) */}
-          <div className="sticky top-[61px] z-20 -mx-3 bg-[#FAF7F2]/96 px-3 pb-2 pt-1 backdrop-blur-md md:top-20 md:col-span-6 md:m-0 md:bg-transparent md:p-0 md:backdrop-blur-none lg:col-span-7">
-            <aside
-              className="relative min-w-0 overflow-hidden rounded-[24px] border border-[#EBDDD5] bg-[#F7ECE6] p-3 shadow-[0_12px_28px_rgba(91,74,66,0.09)] md:rounded-[30px] md:p-5 md:shadow-none lg:p-6"
-              style={{
-                backgroundImage:
-                  "radial-gradient(circle at 50% 38%, rgba(255,252,247,0.72) 0%, rgba(255,252,247,0) 68%)",
-              }}
+          {/* ZONE 1 (Desktop Left Floating Pastel OS Window): MEJA DAPUR */}
+          <div className="order-3 min-w-0 md:col-span-12 lg:order-1 lg:col-span-3">
+            <PastelOSWindow
+              title="MEJA DAPUR"
+              badge={bowl.portionSize === "JUMBO" ? "JUMBO" : "REGULER"}
+              tone="peach"
+              bodyClassName="space-y-3.5 p-3.5"
             >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none overflow-hidden text-center font-display text-[clamp(2.2rem,6.5vw,5.2rem)] font-semibold leading-none tracking-[-0.04em] text-[#9A4E31]/[0.07]"
-            >
-              {activeProtShort.toUpperCase()}
-            </div>
-
-            <div className="relative z-10 flex items-center justify-between gap-2 md:flex-wrap md:items-start md:gap-3">
-              <div className="min-w-0">
-                <h2 className="truncate font-display text-base font-medium text-[#232A26] md:text-xl lg:text-2xl">
-                  {bowl.customName?.trim() ||
-                    (hasBowlAnyContent ? "Piring Warung" : "Piring Siap Ditata")}
-                </h2>
-                <p className="truncate text-[11px] font-medium text-[#5B4A42] md:mt-0.5 md:text-xs">
-                  {bowl.portionSize === "JUMBO" ? "Jumbo" : "Reguler"}
-                  {hasBowlAnyContent
-                    ? ` · ~${bowlProfile.totalKcal} kkal`
-                    : " · Kosong"}
-                  <span className="hidden lg:inline">
-                    {hasBowlAnyContent
-                      ? " · Ketuk lauk di piring untuk melepas"
-                      : " · Ketuk atau tarik lauk di kanan"}
-                  </span>
+              {/* Photo Preset Quick Warung Plates */}
+              <div>
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#5B4A42]">
+                  Paket Warung Cepat
                 </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
-                {hasBowlAnyContent ? (
-                  <button
-                    type="button"
-                    onClick={handleResetBowl}
-                    className="press-tactile min-h-9 rounded-full border border-white bg-white/85 px-2.5 text-[11px] font-semibold text-[#5B4A42] hover:bg-white hover:text-[#232A26] md:px-3"
-                  >
-                    Kosongkan
-                  </button>
-                ) : null}
-                <span className="font-mono-spec shrink-0 rounded-full bg-white px-3 py-1 text-xs font-medium text-[#9A4E31] shadow-[0_2px_10px_rgba(91,74,66,0.08)] md:px-3.5 md:py-1.5 md:text-sm">
-                  {formatRupiah(bowlPrice)}
-                </span>
-              </div>
-            </div>
-
-            <div className="relative z-10 my-1 flex justify-center md:my-3">
-              <AnimatePresence>
-                {stageBurst && stageBurst.tone === "peach" ? (
-                  <motion.span
-                    key={stageBurst.id}
-                    initial={{ opacity: 0, y: 12, scale: 0.85 }}
-                    animate={{ opacity: 1, y: -12, scale: 1 }}
-                    exit={{ opacity: 0, y: -26, scale: 0.92 }}
-                    transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-2 z-30 rounded-full bg-[#9A4E31] px-3 py-1 text-[11px] font-semibold text-white shadow-md"
-                  >
-                    {stageBurst.text}
-                  </motion.span>
-                ) : null}
-              </AnimatePresence>
-
-              <BowlCanvas
-                config={bowl}
-                componentsByCode={bowlByCode}
-                dropPulseKey={dropPulseKey}
-                onDropIngredient={(stepKey, code, name) =>
-                  plateIngredient(stepKey, code, name)
-                }
-                onClearSlot={(slot) => {
-                  clearCascadeTimers();
-                  setBowl((prev) => {
-                    if (slot === "base") return { ...prev, base: "" };
-                    if (slot === "protein") return { ...prev, protein: "" };
-                    if (slot === "sauce") return { ...prev, sauce: "" };
-                    return {
-                      ...prev,
-                      [slot]: slot === "veg" ? "veg_none" : "egg_none",
-                    };
-                  });
-                  soundFx.playPlateDrop();
-                  setBowlStatusPill("Item dilepas dari piring");
-                }}
-              />
-            </div>
-
-            {/* Real-Time Status Pill (md+ only to keep phone sticky stage super compact) */}
-            <div className="relative z-10 hidden justify-center md:flex">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={bowlStatusPill}
-                  initial={{ opacity: 0, y: 5, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.2 }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-[#232A26] shadow-[0_4px_14px_rgba(91,74,66,0.08)]"
-                >
-                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#356854] text-white">
-                    <CheckMarkIcon className="h-2.5 w-2.5" />
-                  </span>
-                  <span>{bowlStatusPill}</span>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-
-            {/* Portion Toggle + Acak Chef Cascade (Single compact row on phone!) */}
-            <div className="relative z-10 mt-1.5 flex items-center gap-1.5 md:mt-4 md:gap-2">
-              <div className="grid flex-1 grid-cols-2 rounded-full border border-[#E5D4CA] bg-white p-0.5 md:p-1">
-                {(["REGULER", "JUMBO"] as const).map((sz) => (
-                  <button
-                    key={sz}
-                    type="button"
-                    onClick={() => {
-                      setBowl((prev) => ({ ...prev, portionSize: sz }));
-                      setDropPulseKey((k) => k + 1);
-                      soundFx.playPlateDrop();
-                      setBowlStatusPill(
-                        sz === "JUMBO"
-                          ? "Porsi Jumbo diaktifkan"
-                          : "Porsi Reguler dipilih"
-                      );
-                    }}
-                    className={`press-tactile min-h-10 rounded-full px-2 text-[11px] font-semibold md:px-3 md:text-xs ${
-                      (bowl.portionSize || "REGULER") === sz
-                        ? "bg-[#9A4E31] text-white"
-                        : "text-[#5B4A42]"
-                    }`}
-                  >
-                    <span className="md:hidden">
-                      {sz === "REGULER" ? "Reguler" : "Jumbo +6rb"}
-                    </span>
-                    <span className="hidden md:inline">
-                      {sz === "REGULER" ? "Porsi Reguler" : "Porsi Jumbo (+6rb)"}
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={handleRandomizeBowl}
-                className="press-tactile min-h-11 shrink-0 rounded-full border border-white bg-white/90 px-3.5 text-[11px] font-semibold text-[#9A4E31] shadow-xs hover:bg-white md:min-h-12 md:px-5 md:text-xs"
-              >
-                <span className="md:hidden">Acak</span>
-                <span className="hidden md:inline">Acak Chef</span>
-              </button>
-            </div>
-
-            {/* Removable Ingredient Stack (Tablet/Desktop inside stage; Phone moves below stage) */}
-            <div className="relative z-10 mt-3.5 hidden flex-wrap items-center justify-between gap-3 rounded-[18px] bg-white/78 px-4 py-2.5 backdrop-blur-sm md:flex">
-              <div className="flex items-center gap-2 overflow-x-auto">
-                <span className="shrink-0 text-[11px] font-semibold text-[#5B4A42]">
-                  Isi piring:
-                </span>
-                {activeBowlStack.length === 0 ? (
-                  <span className="text-[11px] text-[#5B4A42]">
-                    Belum ada lauk (ketuk atau tarik dari kanan)
-                  </span>
-                ) : (
-                  activeBowlStack.map((chip) => (
-                    <button
-                      key={chip.code}
-                      type="button"
-                      onClick={chip.removable}
-                      title={`Ketuk untuk melepas ${chip.label}`}
-                      className="press-tactile inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#E7D8CE] bg-white py-0.5 pl-1 pr-2.5 text-[11px] font-semibold text-[#232A26] hover:border-[#A6281F]/40"
-                    >
-                      <img
-                        src={chip.img}
-                        alt={chip.label}
-                        width={22}
-                        height={22}
-                        className={`h-5 w-5 object-contain ${
-                          chip.isGreen
-                            ? "hue-rotate-[72deg] saturate-[0.68] brightness-[0.86]"
-                            : ""
+                <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-1">
+                  {bowlPresets.map((preset) => {
+                    const thumb =
+                      BOWL_PRESET_PHOTOS[preset.name] ||
+                      "/images/menu/nasi-merem-melek.jpg";
+                    const active = bowl.customName === preset.name;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => applyBowlPreset(preset)}
+                        className={`press-tactile flex min-h-11 items-center gap-2.5 rounded-[16px] border p-1.5 pr-3 text-left ${
+                          active
+                            ? "border-[#9A4E31] bg-[#F7ECE6] shadow-2xs"
+                            : "border-white/90 bg-white/80 hover:bg-white"
                         }`}
-                      />
-                      <span>{chip.label}</span>
-                      <span className="text-[10px] text-[#5B4A42]" aria-hidden="true">
-                        ×
-                      </span>
-                    </button>
-                  ))
+                      >
+                        <img
+                          src={thumb}
+                          alt={preset.name}
+                          width={34}
+                          height={34}
+                          className="h-8 w-8 shrink-0 rounded-full object-cover shadow-2xs"
+                        />
+                        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-[#232A26]">
+                          {preset.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Active Removable Plate Stack */}
+              <div className="border-t border-[#ECE1D9] pt-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5B4A42]">
+                  Isi Piring ({activeBowlStack.length})
+                </p>
+                {activeBowlStack.length === 0 ? (
+                  <p className="mt-1.5 rounded-[14px] bg-[#FAF7F2]/90 px-3 py-2 text-[11px] text-[#5B4A42]">
+                    Piring kosong. Ketuk atau tarik lauk dari Etalase Lauk di kanan.
+                  </p>
+                ) : (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {activeBowlStack.map((chip) => (
+                      <button
+                        key={chip.code}
+                        type="button"
+                        onClick={chip.removable}
+                        title={`Ketuk untuk melepas ${chip.label}`}
+                        className="press-tactile inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#E7D8CE] bg-white py-0.5 pl-1 pr-2.5 text-[11px] font-semibold text-[#232A26] hover:border-[#A6281F]/40"
+                      >
+                        <img
+                          src={chip.img}
+                          alt={chip.label}
+                          width={20}
+                          height={20}
+                          className={`h-4 w-4 object-contain ${
+                            chip.isGreen
+                              ? "hue-rotate-[72deg] saturate-[0.68] brightness-[0.86]"
+                              : ""
+                          }`}
+                        />
+                        <span>{chip.label}</span>
+                        <span className="text-[10px] text-[#5B4A42]" aria-hidden="true">
+                          ×
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 )}
               </div>
-            </div>
+
+              {/* Progressive Disclosure: Karakter Rasa & Nama Piring */}
+              <details className="pastel-disclosure rounded-[18px] border border-white/90 bg-white/80">
+                <summary className="flex min-h-11 items-center justify-between gap-2 px-3.5 py-2.5">
+                  <span className="text-xs font-semibold text-[#232A26]">
+                    Karakter Rasa &amp; Simpan
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="font-mono-spec rounded-full bg-[#F7ECE6] px-2 py-0.5 text-[11px] font-medium text-[#9A4E31]">
+                      ~{bowlProfile.totalKcal} kkal
+                    </span>
+                    <ChevronIcon className="disclosure-chevron h-3.5 w-3.5 text-[#525E57] transition-transform duration-200" />
+                  </span>
+                </summary>
+                <div className="space-y-3 border-t border-[#ECE1D9] px-3.5 py-3">
+                  <PastelArcGauge
+                    kcal={bowlProfile.totalKcal}
+                    goalKcal={950}
+                    subtitle="Komposisi rasa gurih, pedas, dan rempah piring prasmanan Anda."
+                    accentHex="#9A4E31"
+                    softHex="#EFE0D7"
+                    metrics={[
+                      { label: "Gurih", value: bowlProfile.metrics.savory, color: "#9A4E31" },
+                      { label: "Pedas", value: bowlProfile.metrics.spice, color: "#C64536" },
+                      { label: "Rempah", value: bowlProfile.metrics.aroma, color: "#525E57" },
+                      { label: "Segar", value: bowlProfile.metrics.freshness, color: "#356854" },
+                    ]}
+                  />
+                  <div className="space-y-2 border-t border-[#ECE1D9] pt-2.5">
+                    <label
+                      htmlFor="bowl-recipe-name"
+                      className="block text-[11px] font-semibold text-[#232A26]"
+                    >
+                      Beri nama piring ini (opsional)
+                    </label>
+                    <input
+                      id="bowl-recipe-name"
+                      type="text"
+                      maxLength={48}
+                      value={bowl.customName || ""}
+                      onChange={(e) =>
+                        setBowl((prev) => ({ ...prev, customName: e.target.value }))
+                      }
+                      placeholder="Contoh: Warteg Cumi Jumbo"
+                      className="min-h-10 w-full rounded-[12px] border border-[#E3DED5] bg-[#FAF7F2] px-3 text-xs text-[#232A26]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSaveBowlCard}
+                      className="btn-glossy-pearl press-tactile min-h-10 w-full rounded-full text-xs font-semibold text-[#232A26]"
+                    >
+                      Simpan Resep
+                    </button>
+                  </div>
+                </div>
+              </details>
+            </PastelOSWindow>
+          </div>
+
+          {/* ZONE 2 (Center UNBOXED Floating Ceramic Stoneware Stage on Desktop; Sticky on Phone) */}
+          <div className="sticky top-[61px] z-20 order-1 -mx-3 bg-[#FAF6EF]/96 px-3 pb-2 pt-1 backdrop-blur-md md:top-20 md:col-span-6 md:m-0 md:bg-transparent md:p-0 md:backdrop-blur-none lg:static lg:order-2 lg:col-span-5">
+            <aside className="relative min-w-0 overflow-hidden rounded-[24px] border border-[#EBDDD5] bg-[#F7ECE6] p-3 shadow-[0_12px_28px_rgba(91,74,66,0.09)] md:rounded-[30px] md:p-5 md:shadow-none lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0">
+              {/* Desktop open-sky warm peach glow */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-x-8 -inset-y-6 hidden rounded-full blur-3xl lg:block"
+                style={{
+                  background:
+                    "radial-gradient(circle at 50% 48%, rgba(255,252,247,0.92) 0%, rgba(247,236,230,0.52) 48%, rgba(255,252,247,0) 74%)",
+                }}
+              />
+
+              {/* Giant Dreamy Parallax Italic Editorial Typography Behind Ceramic Plate */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-[44%] -translate-y-1/2 select-none overflow-hidden text-center font-editorial text-[clamp(2.6rem,6.2vw,5.8rem)] italic leading-none tracking-[-0.03em] text-[#9A4E31]/[0.12] transition-transform duration-300"
+                style={{
+                  transform: `translate3d(${parallax.x * -0.65}px, calc(-50% + ${parallax.y * -0.45}px), 0)`,
+                }}
+              >
+                {hasBowlAnyContent ? activeProtShort.toLowerCase() : "piring warung"}
+              </div>
+
+              {/* Floating Top Meta Bar */}
+              <div className="relative z-10 flex items-center justify-between gap-2 md:flex-wrap lg:justify-center lg:gap-2.5">
+                <div className="min-w-0 lg:hidden">
+                  <h2 className="truncate font-display text-base font-medium text-[#232A26] md:text-xl">
+                    {bowl.customName?.trim() ||
+                      (hasBowlAnyContent ? "Piring Warung" : "Piring Siap Ditata")}
+                  </h2>
+                  <p className="truncate text-[11px] font-medium text-[#5B4A42]">
+                    {bowl.portionSize === "JUMBO" ? "Jumbo" : "Reguler"}
+                    {hasBowlAnyContent
+                      ? ` · ~${bowlProfile.totalKcal} kkal`
+                      : " · Kosong"}
+                  </p>
+                </div>
+
+                {/* Desktop Floating Plate Meta Pill */}
+                <span className="hidden items-center gap-1.5 rounded-full border border-white/90 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-[#232A26] shadow-xs backdrop-blur-md lg:inline-flex">
+                  <span className="h-2 w-2 rounded-full bg-[#9A4E31]" />
+                  <span>{bowl.portionSize === "JUMBO" ? "Porsi Jumbo" : "Porsi Reguler"}</span>
+                  <span className="text-[#B8A59B]">·</span>
+                  <span className="font-mono-spec text-[#9A4E31]">
+                    {hasBowlAnyContent ? `~${bowlProfile.totalKcal} kkal` : "Piring Kosong"}
+                  </span>
+                </span>
+
+                <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
+                  {hasBowlAnyContent ? (
+                    <button
+                      type="button"
+                      onClick={handleResetBowl}
+                      className="btn-glossy-pearl press-tactile min-h-9 rounded-full px-3 text-[11px] font-semibold text-[#5B4A42] hover:text-[#232A26]"
+                    >
+                      Kosongkan
+                    </button>
+                  ) : null}
+                  <span className="font-mono-spec shrink-0 rounded-full bg-white px-3 py-1 text-xs font-medium text-[#9A4E31] shadow-xs lg:hidden">
+                    {formatRupiah(bowlPrice)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="relative z-10 my-1 flex justify-center md:my-2 lg:my-3">
+                <AnimatePresence>
+                  {stageBurst && stageBurst.tone === "peach" ? (
+                    <motion.span
+                      key={stageBurst.id}
+                      initial={{ opacity: 0, y: 12, scale: 0.85 }}
+                      animate={{ opacity: 1, y: -12, scale: 1 }}
+                      exit={{ opacity: 0, y: -26, scale: 0.92 }}
+                      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                      aria-hidden="true"
+                      className="btn-glossy-terracotta pointer-events-none absolute top-2 z-30 rounded-full px-3.5 py-1 text-[11px] font-semibold text-white"
+                    >
+                      {stageBurst.text}
+                    </motion.span>
+                  ) : null}
+                </AnimatePresence>
+
+                <BowlCanvas
+                  config={bowl}
+                  componentsByCode={bowlByCode}
+                  dropPulseKey={dropPulseKey}
+                  onDropIngredient={(stepKey, code, name) =>
+                    plateIngredient(stepKey, code, name)
+                  }
+                  onClearSlot={(slot) => {
+                    clearCascadeTimers();
+                    setBowl((prev) => {
+                      if (slot === "base") return { ...prev, base: "" };
+                      if (slot === "protein") return { ...prev, protein: "" };
+                      if (slot === "sauce") return { ...prev, sauce: "" };
+                      return {
+                        ...prev,
+                        [slot]: slot === "veg" ? "veg_none" : "egg_none",
+                      };
+                    });
+                    soundFx.playPlateDrop();
+                    setBowlStatusPill("Item dilepas dari piring");
+                  }}
+                />
+              </div>
+
+              {/* Real-Time Status Pill */}
+              <div className="relative z-10 hidden justify-center md:flex">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={bowlStatusPill}
+                    initial={{ opacity: 0, y: 5, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.2 }}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/95 bg-white/90 px-3.5 py-1 text-xs font-semibold text-[#232A26] shadow-[0_6px_18px_rgba(91,74,66,0.08)] backdrop-blur-md"
+                  >
+                    <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#356854] text-white">
+                      <CheckMarkIcon className="h-2.5 w-2.5" />
+                    </span>
+                    <span>{bowlStatusPill}</span>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              {/* Glossy Portion Toggle + Acak Chef Cascade */}
+              <div className="relative z-10 mx-auto mt-1.5 flex max-w-[440px] items-center gap-2 md:mt-3">
+                <div className="grid flex-1 grid-cols-2 rounded-full border border-white/90 bg-white/80 p-1 shadow-xs backdrop-blur-md">
+                  {(["REGULER", "JUMBO"] as const).map((sz) => (
+                    <button
+                      key={sz}
+                      type="button"
+                      onClick={() => {
+                        setBowl((prev) => ({ ...prev, portionSize: sz }));
+                        setDropPulseKey((k) => k + 1);
+                        soundFx.playPlateDrop();
+                        setBowlStatusPill(
+                          sz === "JUMBO"
+                            ? "Porsi Jumbo diaktifkan"
+                            : "Porsi Reguler dipilih"
+                        );
+                      }}
+                      className={`press-tactile min-h-10 rounded-full px-2 text-[11px] font-semibold md:px-3 md:text-xs ${
+                        (bowl.portionSize || "REGULER") === sz
+                          ? "btn-glossy-terracotta text-white"
+                          : "text-[#5B4A42]"
+                      }`}
+                    >
+                      <span className="md:hidden">
+                        {sz === "REGULER" ? "Reguler" : "Jumbo +6rb"}
+                      </span>
+                      <span className="hidden md:inline">
+                        {sz === "REGULER" ? "Porsi Reguler" : "Porsi Jumbo (+6rb)"}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRandomizeBowl}
+                  className="btn-glossy-pearl press-tactile min-h-11 shrink-0 rounded-full px-4 text-[11px] font-semibold text-[#9A4E31] md:min-h-12 md:px-5 md:text-xs"
+                >
+                  <span className="md:hidden">Acak</span>
+                  <span className="hidden md:inline">Acak Chef</span>
+                </button>
+              </div>
+
+              {/* Iconic Desktop Centered Glossy 3D Terracotta CTA Capsule (Right Below Floating Plate!) */}
+              <div className="pastel-os-window relative z-10 mx-auto mt-3.5 hidden max-w-[440px] items-center justify-between gap-3 rounded-full p-2 pl-5 lg:flex">
+                <div>
+                  <p className="text-[11px] font-medium text-[#5B4A42]">
+                    {bowl.customName?.trim() || "Total Piring Warung"}
+                  </p>
+                  <p className="font-mono-spec text-lg font-semibold text-[#232A26]">
+                    {formatRupiah(bowlPrice)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAddBowlToCart}
+                  className={`press-tactile min-h-12 rounded-full px-6 text-sm font-semibold ${
+                    bowl.base && bowl.protein
+                      ? "btn-glossy-terracotta text-white"
+                      : "btn-glossy-pearl text-[#232A26]"
+                  }`}
+                >
+                  {bowl.base && bowl.protein
+                    ? "Masukkan Keranjang"
+                    : !bowl.base
+                      ? "Pilih Nasi / Mie Dulu"
+                      : "Pilih Lauk Utama Dulu"}
+                </button>
+              </div>
             </aside>
           </div>
 
-          {/* RIGHT INSPECTOR: SCROLLABLE THUMB-ZONE PLATING PICKER */}
-          <div className="min-w-0 space-y-3 md:col-span-6 md:space-y-3.5 lg:col-span-5">
+          {/* ZONE 3 (Desktop Right Floating Pastel OS Window): ETALASE LAUK */}
+          <div className="order-2 min-w-0 space-y-3 md:col-span-6 md:space-y-3.5 lg:order-3 lg:col-span-4">
             {/* Mobile-only Active Plate Chips */}
             {activeBowlStack.length > 0 ? (
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:hidden">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:hidden">
                 <span className="shrink-0 text-[11px] font-semibold text-[#5B4A42]">
                   Di piring:
                 </span>
@@ -2922,41 +3192,13 @@ export function TableHubClient({
                 ))}
               </div>
             ) : null}
-            {/* Photo Preset Dock */}
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {bowlPresets.map((preset) => {
-                const thumb =
-                  BOWL_PRESET_PHOTOS[preset.name] ||
-                  "/images/menu/nasi-merem-melek.jpg";
-                const active = bowl.customName === preset.name;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => applyBowlPreset(preset)}
-                    className={`press-tactile flex min-h-12 shrink-0 items-center gap-2 rounded-full border p-1.5 pr-3.5 text-left ${
-                      active
-                        ? "border-[#9A4E31] bg-[#F7ECE6]"
-                        : "border-[#E3DED5] bg-white hover:bg-[#F3EDE2]"
-                    }`}
-                  >
-                    <img
-                      src={thumb}
-                      alt={preset.name}
-                      width={36}
-                      height={36}
-                      className="h-8 w-8 shrink-0 rounded-full object-cover"
-                    />
-                    <span className="text-xs font-semibold text-[#232A26]">
-                      {preset.name}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
 
-            {/* Single Compact Draggable Bento Card */}
-            <div className="rounded-[26px] border border-[#E3DED5] bg-white p-4 shadow-[0_6px_24px_rgba(35,42,38,0.04)] sm:p-5">
+            <PastelOSWindow
+              title="ETALASE LAUK"
+              badge="TARIK / KETUK"
+              tone="peach"
+              bodyClassName="p-4 sm:p-4"
+            >
               <div
                 role="tablist"
                 aria-label="Kelompok lauk warung"
@@ -3351,68 +3593,10 @@ export function TableHubClient({
                   </div>
                 </div>
               ) : null}
-            </div>
+            </PastelOSWindow>
 
-            {/* Progressive Disclosure: Nixtio Arc Gauge + Nama Piring */}
-            <details className="pastel-disclosure rounded-[20px] border border-[#E3DED5] bg-white">
-              <summary className="flex min-h-13 items-center justify-between gap-2 px-4 py-3">
-                <span className="text-xs font-semibold text-[#232A26] sm:text-sm">
-                  Karakter Rasa, Kalori &amp; Nama Piring
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <span className="font-mono-spec rounded-full bg-[#F7ECE6] px-2.5 py-0.5 text-xs font-medium text-[#9A4E31]">
-                    ~{bowlProfile.totalKcal} kkal
-                  </span>
-                  <ChevronIcon className="disclosure-chevron h-4 w-4 text-[#525E57] transition-transform duration-200" />
-                </span>
-              </summary>
-              <div className="space-y-4 border-t border-[#F1EDE5] px-4 py-4">
-                <PastelArcGauge
-                  kcal={bowlProfile.totalKcal}
-                  goalKcal={950}
-                  subtitle="Komposisi rasa gurih, pedas, dan rempah piring prasmanan Anda."
-                  accentHex="#9A4E31"
-                  softHex="#EFE0D7"
-                  metrics={[
-                    { label: "Gurih", value: bowlProfile.metrics.savory, color: "#9A4E31" },
-                    { label: "Pedas", value: bowlProfile.metrics.spice, color: "#C64536" },
-                    { label: "Rempah", value: bowlProfile.metrics.aroma, color: "#525E57" },
-                    { label: "Segar", value: bowlProfile.metrics.freshness, color: "#356854" },
-                  ]}
-                />
-                <div className="flex flex-col gap-2 border-t border-[#F1EDE5] pt-3 sm:flex-row sm:items-end">
-                  <div className="flex-1">
-                    <label
-                      htmlFor="bowl-recipe-name"
-                      className="block text-xs font-semibold text-[#232A26]"
-                    >
-                      Beri nama piring ini (opsional)
-                    </label>
-                    <input
-                      id="bowl-recipe-name"
-                      type="text"
-                      maxLength={48}
-                      value={bowl.customName || ""}
-                      onChange={(e) =>
-                        setBowl((prev) => ({ ...prev, customName: e.target.value }))
-                      }
-                      placeholder="Contoh: Warteg Cumi Jumbo"
-                      className="mt-1 min-h-11 w-full rounded-[12px] border border-[#E3DED5] bg-[#FAF7F2] px-3.5 text-sm text-[#232A26]"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleSaveBowlCard}
-                    className="press-tactile min-h-11 rounded-[12px] border border-[#E5D4CA] bg-[#F7ECE6] px-4 text-xs font-semibold text-[#232A26] hover:bg-[#F0DFD5]"
-                  >
-                    Simpan Resep
-                  </button>
-                </div>
-              </div>
-            </details>
-
-            {/* Espresso Capsule CTA */}
-            <div className="flex items-center justify-between gap-3 rounded-full bg-[#232A26] p-2 pl-5 text-white shadow-[0_12px_28px_rgba(35,42,38,0.14)]">
+            {/* Mobile & Tablet Capsule CTA (Desktop uses centered glossy terracotta capsule below plate) */}
+            <div className="flex items-center justify-between gap-3 rounded-full bg-[#232A26] p-2 pl-5 text-white shadow-[0_12px_28px_rgba(35,42,38,0.14)] lg:hidden">
               <div>
                 <p className="text-[11px] text-[#DFC8BC]">Total Piring Warung</p>
                 <p className="font-mono-spec text-lg font-medium text-white">
@@ -3424,7 +3608,7 @@ export function TableHubClient({
                 onClick={handleAddBowlToCart}
                 className={`press-tactile min-h-12 rounded-full px-6 text-sm font-semibold transition-colors ${
                   bowl.base && bowl.protein
-                    ? "bg-[#9A4E31] text-white hover:bg-[#B25C3B]"
+                    ? "btn-glossy-terracotta text-white"
                     : "bg-[#F7ECE6] text-[#232A26] hover:bg-[#EFE0D7]"
                 }`}
               >
@@ -3440,20 +3624,22 @@ export function TableHubClient({
       ) : null}
 
       {/* ====================================================================
-          MODE 3: MENU INTERAKTIF (Mood Discovery + 1-Tap Quick-Add + Smart Pairing)
+          MODE 3: MENU INTERAKTIF (Dreamy Editorial 3-Column Floating Desktop Gallery)
           ==================================================================== */}
       {!loading && !errorMsg && mode === "menu" ? (
         <section aria-label="Menu Siap Saji" className="mt-5 space-y-5">
           {savedRecipes.length > 0 ? (
-            <div className="rounded-[20px] border border-[#E3DED5] bg-[#F3EDE2] p-4">
-              <p className="text-xs font-semibold text-[#232A26]">
-                Kartu Resep Tersimpan
-              </p>
-              <div className="mt-2.5 flex gap-3 overflow-x-auto pb-1">
+            <PastelOSWindow
+              title="KARTU RESEP TERSIMPAN"
+              badge={`${savedRecipes.length} RESEP`}
+              tone="cream"
+              bodyClassName="p-3.5"
+            >
+              <div className="flex gap-3 overflow-x-auto pb-1">
                 {savedRecipes.map((card) => (
                   <div
                     key={card.id}
-                    className="flex min-w-56 flex-col justify-between rounded-[16px] border border-[#E3DED5] bg-white p-3.5"
+                    className="flex min-w-56 flex-col justify-between rounded-[18px] border border-white/95 bg-white/90 p-3.5 shadow-2xs"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
@@ -3479,7 +3665,7 @@ export function TableHubClient({
                       <button
                         type="button"
                         onClick={() => handleReorderSavedRecipe(card)}
-                        className="press-tactile min-h-9 rounded-full bg-[#356854] px-3 text-[11px] font-semibold text-white"
+                        className="btn-glossy-sage press-tactile min-h-9 rounded-full px-3.5 text-[11px] font-semibold text-white"
                       >
                         Pesan Lagi
                       </button>
@@ -3487,11 +3673,16 @@ export function TableHubClient({
                   </div>
                 ))}
               </div>
-            </div>
+            </PastelOSWindow>
           ) : null}
 
-          {/* Interactive Mood & Craving Discovery Strip + Random Pairing Concierge */}
-          <div className="rounded-[22px] border border-[#E3DED5] bg-white p-3.5 shadow-[0_4px_18px_rgba(35,42,38,0.03)] sm:p-4">
+          {/* Interactive Mood & Craving Discovery Window + Glossy Random Pairing Concierge */}
+          <PastelOSWindow
+            title="PANDUAN SELERA TEGUK"
+            badge={`${filteredItems.length} MENU`}
+            tone="sage"
+            bodyClassName="p-3.5 sm:p-4"
+          >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
                 <span className="shrink-0 text-xs font-semibold text-[#525E57]">
@@ -3508,10 +3699,10 @@ export function TableHubClient({
                         setActiveMood(chip.key);
                         setActiveCategory("all");
                       }}
-                      className={`press-tactile min-h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                      className={`press-tactile min-h-9 shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors ${
                         active
-                          ? "border-[#356854] bg-[#356854] text-white"
-                          : "border-[#E3DED5] bg-[#FAF7F2] text-[#232A26] hover:bg-[#EAF2EC]"
+                          ? "btn-glossy-sage text-white"
+                          : "btn-glossy-pearl text-[#232A26]"
                       }`}
                     >
                       {chip.label}
@@ -3523,7 +3714,7 @@ export function TableHubClient({
               <button
                 type="button"
                 onClick={handlePickRandomPairing}
-                className="press-tactile inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#E7D3C7] bg-[#F7ECE6] px-4 text-xs font-semibold text-[#232A26] hover:bg-[#EFE0D7]"
+                className="btn-glossy-terracotta press-tactile inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-5 text-xs font-semibold text-white"
               >
                 <span>Pilihkan Pasangan</span>
               </button>
@@ -3537,7 +3728,7 @@ export function TableHubClient({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.22 }}
-                  className="mt-3.5 flex flex-col justify-between gap-3 rounded-[18px] border border-[#DCE6DF] bg-[#EAF2EC] p-3.5 sm:flex-row sm:items-center"
+                  className="mt-3.5 flex flex-col justify-between gap-3 rounded-[20px] border border-white/95 bg-[#EAF2EC]/90 p-3.5 shadow-xs sm:flex-row sm:items-center"
                 >
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="flex items-center -space-x-2">
@@ -3575,7 +3766,7 @@ export function TableHubClient({
                     <button
                       type="button"
                       onClick={handlePickRandomPairing}
-                      className="press-tactile min-h-10 rounded-full border border-[#DCE6DF] bg-white px-3.5 text-xs font-semibold text-[#232A26] hover:bg-[#FAF7F2]"
+                      className="btn-glossy-pearl press-tactile min-h-10 rounded-full px-3.5 text-xs font-semibold text-[#232A26]"
                     >
                       Acak Lagi
                     </button>
@@ -3586,7 +3777,7 @@ export function TableHubClient({
                         handleQuickAddMenuItem(pairingPick.food, e.currentTarget);
                         setPairingPick(null);
                       }}
-                      className="press-tactile min-h-10 rounded-full bg-[#356854] px-4 text-xs font-semibold text-white hover:bg-[#295242]"
+                      className="btn-glossy-sage press-tactile min-h-10 rounded-full px-4 text-xs font-semibold text-white"
                     >
                       Tambah Keduanya
                     </button>
@@ -3594,11 +3785,11 @@ export function TableHubClient({
                 </motion.div>
               ) : null}
             </AnimatePresence>
-          </div>
+          </PastelOSWindow>
 
           {/* Contextual Smart Pairing Strip when cart has only Drink or only Food */}
           {smartPairings.length > 0 ? (
-            <div className="rounded-[20px] border border-[#E7D3C7] bg-[#F9EFE5] p-3.5 sm:p-4">
+            <div className="pastel-os-window rounded-[22px] p-3.5 sm:p-4">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-[#232A26]">
                   Pasangan cocok buat melengkapi pesanan meja Anda
@@ -3611,7 +3802,7 @@ export function TableHubClient({
                 {smartPairings.map((pair) => (
                   <div
                     key={pair.id}
-                    className="flex min-w-56 shrink-0 items-center justify-between gap-2.5 rounded-[16px] border border-[#E3DED5] bg-white p-2.5"
+                    className="flex min-w-56 shrink-0 items-center justify-between gap-2.5 rounded-[18px] border border-white/95 bg-white/90 p-2.5 shadow-2xs"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <img
@@ -3619,7 +3810,7 @@ export function TableHubClient({
                         alt={pair.name}
                         width={42}
                         height={42}
-                        className="h-10 w-10 shrink-0 rounded-[10px] object-cover"
+                        className="h-10 w-10 shrink-0 rounded-[12px] object-cover"
                       />
                       <div className="min-w-0">
                         <p className="truncate text-xs font-semibold text-[#232A26]">
@@ -3634,7 +3825,7 @@ export function TableHubClient({
                       type="button"
                       onClick={(e) => handleQuickAddMenuItem(pair, e.currentTarget)}
                       aria-label={`Tambah pasangan ${pair.name}`}
-                      className="press-tactile flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#356854] text-base font-semibold text-white hover:bg-[#295242]"
+                      className="btn-glossy-sage press-tactile flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base font-semibold text-white"
                     >
                       +
                     </button>
@@ -3657,8 +3848,8 @@ export function TableHubClient({
                 onClick={() => setActiveCategory("all")}
                 className={`press-tactile inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 text-xs font-semibold ${
                   activeCategory === "all"
-                    ? "bg-[#356854] text-white"
-                    : "border border-[#E3DED5] bg-white text-[#232A26] hover:bg-[#EAF2EC]"
+                    ? "btn-glossy-sage text-white"
+                    : "btn-glossy-pearl text-[#232A26]"
                 }`}
               >
                 <img
@@ -3679,8 +3870,8 @@ export function TableHubClient({
                   onClick={() => setActiveCategory(cat.slug)}
                   className={`press-tactile inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 text-xs font-semibold ${
                     activeCategory === cat.slug
-                      ? "bg-[#356854] text-white"
-                      : "border border-[#E3DED5] bg-white text-[#232A26] hover:bg-[#EAF2EC]"
+                      ? "btn-glossy-sage text-white"
+                      : "btn-glossy-pearl text-[#232A26]"
                   }`}
                 >
                   <img
@@ -3705,14 +3896,14 @@ export function TableHubClient({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari kopi, nasi, cireng..."
-                className="min-h-11 w-full rounded-full border border-[#E3DED5] bg-white px-4 text-sm text-[#232A26] placeholder:text-[#525E57]"
+                className="min-h-11 w-full rounded-full border border-white/95 bg-white/85 px-4 text-sm text-[#232A26] shadow-xs backdrop-blur-md placeholder:text-[#525E57]"
               />
             </div>
           </div>
 
           {filteredItems.length === 0 ? (
-            <div className="rounded-[20px] border border-dashed border-[#E3DED5] bg-white p-10 text-center">
-              <p className="font-display text-lg font-medium text-[#232A26]">
+            <div className="pastel-os-window rounded-[24px] p-10 text-center">
+              <p className="font-editorial text-2xl italic text-[#232A26]">
                 Menu tidak ditemukan
               </p>
               <button
@@ -3722,22 +3913,22 @@ export function TableHubClient({
                   setActiveCategory("all");
                   setActiveMood("all");
                 }}
-                className="press-tactile mt-3 min-h-10 rounded-full bg-[#EAF2EC] px-4 text-xs font-semibold text-[#232A26]"
+                className="btn-glossy-sage press-tactile mt-3 min-h-10 rounded-full px-5 text-xs font-semibold text-white"
               >
                 Tampilkan Semua Menu
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               {filteredItems.map((item, idx) => {
                 const inCart = getCartEntryForMenuItem(item.id);
                 return (
                   <article
                     key={item.id}
-                    className={`photo-zoom-frame flex items-center gap-3.5 rounded-[22px] border p-3.5 transition-colors ${
+                    className={`pastel-os-window photo-zoom-frame flex items-center gap-3.5 rounded-[24px] p-3.5 transition-all duration-200 hover:-translate-y-1 ${
                       inCart
-                        ? "border-[#356854] bg-[#FBFDFB]"
-                        : "border-[#E3DED5] bg-white hover:border-[#C8D4CC]"
+                        ? "ring-2 ring-[#356854]/45"
+                        : ""
                     } ${item.isAvailable ? "" : "opacity-60"}`}
                   >
                     <button
@@ -3824,7 +4015,7 @@ export function TableHubClient({
                               <button
                                 type="button"
                                 onClick={() => openItemModal(item)}
-                                className="press-tactile min-h-10 rounded-full border border-[#E3DED5] bg-[#FAF7F2] px-3 text-xs font-semibold text-[#232A26] hover:bg-[#F3EDE2]"
+                                className="btn-glossy-pearl press-tactile min-h-10 rounded-full px-3 text-xs font-semibold text-[#232A26]"
                               >
                                 Atur
                               </button>
@@ -3835,7 +4026,7 @@ export function TableHubClient({
                                 handleQuickAddMenuItem(item, e.currentTarget)
                               }
                               aria-label={`Tambah cepat ${item.name}`}
-                              className="press-tactile inline-flex min-h-10 min-w-10 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[#356854] px-3 text-xs font-semibold text-white hover:bg-[#295242] sm:px-3.5"
+                              className="btn-glossy-sage press-tactile inline-flex min-h-10 min-w-10 items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-semibold text-white sm:px-3.5"
                             >
                               <span aria-hidden="true">+</span>
                               <span className="hidden sm:inline">Tambah</span>

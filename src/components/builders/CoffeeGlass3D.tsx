@@ -681,8 +681,8 @@ export function CoffeeGlass3D({
     scene.environment = envTex;
 
     const camera = new THREE.PerspectiveCamera(31, width / height, 0.1, 30);
-    camera.position.set(0, 2.02, 5.85);
-    const camTarget = new THREE.Vector3(0, 1.16, 0);
+    camera.position.set(0, 2.08, 6.25);
+    const camTarget = new THREE.Vector3(0, 1.18, 0);
     camera.lookAt(camTarget);
 
     const keyLight = new THREE.DirectionalLight("#FFFBF2", 2.4);
@@ -697,16 +697,16 @@ export function CoffeeGlass3D({
     scene.add(ambLight);
 
     const rootGroup = new THREE.Group();
-    rootGroup.position.y = 0.08;
+    rootGroup.position.y = 0.18;
     scene.add(rootGroup);
 
-    // 1. Studio Shadow Disc under Coaster
+    // 1. Studio Shadow Disc under Coaster (kept well inside viewport so edges stay invisible)
     const shadowPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.8, 3.8),
+      new THREE.PlaneGeometry(2.75, 2.75),
       new THREE.MeshBasicMaterial({
         transparent: true,
         depthWrite: false,
-        opacity: 0.96,
+        opacity: 0.78,
       })
     );
     shadowPlane.rotation.x = -Math.PI / 2;
@@ -1239,8 +1239,8 @@ export function CoffeeGlass3D({
         desiredCamPos.set(0, 1.9, 5.45);
         desiredLookAt.set(0, 1.14, 0);
       } else {
-        desiredCamPos.set(0, 2.02, 5.85);
-        desiredLookAt.set(0, 1.16, 0);
+        desiredCamPos.set(0, 2.1, 6.3);
+        desiredLookAt.set(0, 1.2, 0);
       }
       const camLerp = prefersReduced ? 1 : Math.min(1, dt * 5.2);
       camera.position.lerp(desiredCamPos, camLerp);
@@ -1531,7 +1531,7 @@ export function CoffeeGlass3D({
             ? `Gelas ${isHot ? "keramik panas" : "kaca dingin"} kosong siap diisi sesukamu. Geser untuk memutar 360 derajat.`
             : `Model 3D interaktif racikan kopi ${isHot ? "panas" : "dingin"} terisi ${Math.round(targetFill * 100)} persen.`
         }
-        className="h-[176px] w-full max-w-[440px] cursor-grab touch-none select-none active:cursor-grabbing md:h-[310px] lg:h-[395px]"
+        className="h-[176px] w-full max-w-[480px] cursor-grab touch-none select-none active:cursor-grabbing md:h-[320px] lg:h-[460px]"
       />
     </div>
   );
